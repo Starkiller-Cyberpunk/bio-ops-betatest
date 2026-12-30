@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BIO-OPS // Beta v0.5</title>
+  <title>BIO-OPS // Beta v0.7</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
   <meta name="theme-color" content="#00e5ff" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #0b0f17;
@@ -136,7 +137,11 @@
     .map-spot { cursor: pointer; fill: rgba(0,229,255,0.28); stroke: var(--accent); stroke-width: 2; transition: 0.15s; }
     .map-spot.sc { fill: rgba(168,85,247,0.28); stroke: var(--accent-2); }
     .map-spot:hover, .map-spot.selected { fill: rgba(16,185,129,0.55); stroke: var(--ok); }
-    canvas { width: 100%; height: 260px; background: var(--panel-2); border-radius: 10px; border: 1px solid var(--border); }
+    .chart-box {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; margin: 12px 0; box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+    .chart-box canvas { display: block; width: 100%; height: 270px; background: transparent; border: none; border-radius: 0; }
     .progress-bar { width: 100%; height: 10px; background: var(--panel); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin-top: 6px; }
     .progress-fill { height: 100%; background: var(--accent); transition: width 0.25s ease; }
     .hidden { display: none !important; }
@@ -145,15 +150,26 @@
       position: fixed; bottom: 16px; right: 16px; background: var(--panel); border: 1px solid var(--accent);
       padding: 10px 14px; border-radius: 10px; font-size: 13px; z-index: 60; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
     }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.68); z-index: 100;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-card {
+      width: 100%; max-width: 520px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
       <img src="icons/icon-192.png" alt="Bio-Ops" class="brand-icon" />
-      <span>BIO-OPS // BETA v0.5</span>
+      <span>BIO-OPS // BETA v0.7</span>
     </div>
     <div class="actions">
+      <span id="authStatusBadge" class="badge">Modo Local</span>
+      <button id="btnOpenCloudModal">Conta / Google</button>
       <button id="btnInstall" class="primary hidden">Instalar App</button>
       <button id="btnTheme">Tema: Cyberpunk</button>
     </div>
@@ -174,6 +190,7 @@
         <button class="side-btn active" data-sub="proto-reg">Protocolos</button>
         <button class="side-btn" data-sub="proto-calc">Calculadora de Diluição</button>
         <button class="side-btn" data-sub="proto-map">Mapa de Aplicação</button>
+        <button class="side-btn" data-sub="proto-plotter">Plotter</button>
       </aside>
       <div class="content-stack">
         <!-- (i) Protocolos -->
@@ -330,6 +347,29 @@
             </div>
           </div>
         </div>
+        <!-- (iv) Plotter Farmacocinético -->
+        <div id="sub-proto-plotter" class="content-stack hidden">
+          <div class="card">
+            <h2>Plotter de Concentração (Modelo Bateman)</h2>
+            <p class="muted">Selecione um protocolo salvo para visualizar a curva estimada de acúmulo e decaimento ao longo das semanas.</p>
+            <div class="grid-3">
+              <div><label>Protocolo</label><select id="plotterProtoSelect"></select></div>
+              <div><label>Meia-vida referência (dias)</label><input id="plotterHalfLife" type="number" step="0.1" value="6.6" /></div>
+              <div style="display:flex;align-items:end;"><button class="primary" id="btnRenderPlotter">Atualizar Curva</button></div>
+            </div>
+            <div class="chart-box">
+              <canvas id="plotterCanvas"></canvas>
+            </div>
+            <div class="kpi-row" id="plotterKpis"></div>
+            <div class="table-wrap" style="margin-top:12px;">
+              <table id="plotterSummaryTable">
+                <thead><tr><th>Composto</th><th>Dose</th><th>Frequência</th><th>Duração</th><th>Total / sem</th><th>Meia-vida est.</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
       </div>
     </section>
 
@@ -547,11 +587,18 @@
         <!-- (i) Estoque -->
         <div id="sub-info-stock" class="card">
           <h2>Estoque & Autonomia (Integrado ao Protocolo Ativo)</h2>
-          <p class="muted">Cruza automaticamente com todos os compostos do <strong>Protocolo Ativo</strong> (considerando doses em mg ou mcg).</p>
-          <div class="grid-3">
-            <div><label>Composto</label><input id="invName" placeholder="Ex.: Enantato de Testosterona" /></div>
-            <div><label>Volume total disponível (mL)</label><input id="invMl" type="number" step="0.1" value="10" /></div>
-            <div><label>Concentração (mg/mL)</label><input id="invMgMl" type="number" step="0.1" value="250" /></div>
+          <p class="muted">Cruza automaticamente com todos os compostos do <strong>Protocolo Ativo</strong> (converte <code>mcg</code> para <code>mg</code> automaticamente).</p>
+          <div class="grid-4">
+            <div><label>Composto</label><input id="invName" placeholder="Ex.: Enantato / Oxandrolona" /></div>
+            <div>
+              <label>Unidade do Estoque</label>
+              <select id="invUnit">
+                <option value="ml" selected>mL (injetável / líquido)</option>
+                <option value="cps">cps (cápsulas / comprimidos)</option>
+              </select>
+            </div>
+            <div><label id="invQtyLabel">Volume total disponível (mL)</label><input id="invMl" type="number" step="0.1" value="10" /></div>
+            <div><label id="invConcLabel">Concentração (mg/mL)</label><input id="invMgMl" type="number" step="0.1" value="250" /></div>
           </div>
           <button class="primary" style="margin-top:10px;" id="btnAddInv">Adicionar ao Estoque</button>
           <div class="table-wrap">
@@ -598,7 +645,13 @@
             </div>
             <button class="primary" style="margin-top:10px;" id="btnAddMeasurement">Adicionar Medição</button>
             <div class="kpi-row" id="goalKpis" style="margin:12px 0;"></div>
-            <canvas id="goalChartCanvas" width="760" height="260"></canvas>
+            <div class="row-actions" style="margin:8px 0;">
+              <label class="day-chip"><input type="checkbox" id="chkShowWeight" checked /> <span style="color:var(--accent);">● Curva de Peso (kg)</span></label>
+              <label class="day-chip"><input type="checkbox" id="chkShowBf" checked /> <span style="color:var(--accent-2);">● Curva de %BF</span></label>
+            </div>
+            <div class="chart-box">
+              <canvas id="goalChartCanvas"></canvas>
+            </div>
             <div class="table-wrap" style="margin-top:10px;">
               <table id="goalTable">
                 <thead><tr><th>Data</th><th>Peso (kg)</th><th>%BF</th><th>Ação</th></tr></thead>
@@ -611,10 +664,44 @@
     </section>
   </main>
 
+  <div class="modal-backdrop hidden" id="cloudModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 style="margin:0;">Conta & Sincronização Nuvem (Supabase)</h3>
+        <button class="sm" id="btnCloseCloudModal">✕</button>
+      </div>
+      <p class="muted">Entre com o Google para sincronizar seus protocolos, treinos, dieta, estoque e metas entre PC e celular.</p>
+
+      <div id="authLoggedOutBox" class="subcard">
+        <button class="primary" style="width:100%;" id="btnGoogleLogin">Entrar com Google</button>
+      </div>
+
+      <div id="authLoggedInBox" class="subcard hidden">
+        <div class="muted">Conectado como: <strong id="authUserEmail">—</strong></div>
+        <div class="row-actions" style="margin-top:10px;">
+          <button class="primary" id="btnCloudPush">Salvar na Nuvem Agora</button>
+          <button id="btnCloudPull">Baixar da Nuvem</button>
+          <button class="danger" id="btnSignOut">Sair</button>
+        </div>
+      </div>
+
+      <div class="subcard">
+        <h4>Configuração do Projeto Supabase</h4>
+        <label>Supabase Project URL</label>
+        <input id="sbUrl" placeholder="https://xxxx.supabase.co" />
+        <label>Supabase Anon Key (Publishable)</label>
+        <input id="sbKey" placeholder="eyJ..." />
+        <div class="row-actions" style="margin-top:10px;">
+          <button class="primary" id="btnSaveSbConfig">Salvar Configuração</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast hidden" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'bio_ops_beta_state_v05';
+    const STORAGE_KEY = 'bio_ops_beta_state_v07';
     const SPOT_GUIDES = {
       deltoide: {
         title: 'Deltóide Lateral (Ombro)',
@@ -857,6 +944,7 @@
           if (sub === 'diet-goals') renderAdherence();
           if (sub === 'info-stock') renderInventory();
           if (sub === 'info-goal') renderGoalSection();
+          if (sub === 'proto-plotter') renderPlotter();
         };
       });
     }
@@ -1358,10 +1446,11 @@
     // 4(i) Estoque integrado a múltiplos compostos (mg/mcg)
     document.getElementById('btnAddInv').onclick = () => {
       const name = document.getElementById('invName').value.trim();
+      const unit = document.getElementById('invUnit').value || 'ml';
       const ml = parseFloat(document.getElementById('invMl').value) || 0;
       const mgPerMl = parseFloat(document.getElementById('invMgMl').value) || 0;
-      if (!name || ml <= 0 || mgPerMl <= 0) { toast('Preencha composto, mL e mg/mL.'); return; }
-      state.inventory.push({ id: 'inv_' + Date.now(), name, ml, mgPerMl });
+      if (!name || ml <= 0 || mgPerMl <= 0) { toast('Preencha composto, quantidade e concentração.'); return; }
+      state.inventory.push({ id: 'inv_' + Date.now(), name, unit, ml, mgPerMl });
       document.getElementById('invName').value = '';
       saveState(); renderInventory(); toast('Estoque atualizado.');
     };
@@ -1369,21 +1458,25 @@
     function renderInventory() {
       const activeProto = state.protocols.find(p => p.active);
       document.querySelector('#invTable tbody').innerHTML = state.inventory.map(item => {
+        const unit = item.unit || 'ml';
+        const concLabel = unit === 'cps' ? 'mg/cp' : 'mg/mL';
         const totalMg = item.ml * item.mgPerMl;
         const match = (activeProto?.compounds || []).find(c =>
           c.compound.toLowerCase().includes(item.name.toLowerCase()) || item.name.toLowerCase().includes(c.compound.toLowerCase())
         );
         let demandTxt = 'Sem vínculo no protocolo ativo', autoTxt = '—';
         if (match) {
-          const doseMg = match.unit === 'mcg' ? match.dose / 1000 : match.dose;
+          // Conversão explícita mcg -> mg
+          const doseMg = match.unit === 'mcg' ? (match.dose / 1000) : match.dose;
           const dailyMg = (doseMg * appsPerWeek(match)) / 7;
           const days = dailyMg > 0 ? Math.floor(totalMg / dailyMg) : 0;
-          demandTxt = `${(dailyMg * 7).toFixed(2)} mg/sem (${dailyMg.toFixed(2)} mg/dia)`;
+          const unitNote = match.unit === 'mcg' ? ` [conv.: ${match.dose} mcg = ${doseMg.toFixed(3)} mg]` : '';
+          demandTxt = `${(dailyMg * 7).toFixed(2)} mg/sem (${dailyMg.toFixed(3)} mg/dia)${unitNote}`;
           autoTxt = `<span class="badge ${days < 14 ? 'warn' : 'active'}">${days} dias</span>`;
         }
         return `<tr>
           <td><strong>${item.name}</strong></td>
-          <td>${item.ml} mL × ${item.mgPerMl} mg/mL = <strong>${totalMg.toFixed(1)} mg</strong></td>
+          <td>${item.ml} ${unit} × ${item.mgPerMl} ${concLabel} = <strong>${totalMg.toFixed(2)} mg</strong></td>
           <td>${demandTxt}</td>
           <td>${autoTxt}</td>
           <td><button class="sm danger" onclick="deleteInv('${item.id}')">Excluir</button></td>
@@ -1436,6 +1529,83 @@
       saveState(); renderGoalSection(); toast('Medição salva.');
     };
     window.deleteMeasurement = (idx) => { state.measurements.splice(idx, 1); saveState(); renderGoalSection(); };
+    function drawGoalDualChart() {
+      const canvas = document.getElementById('goalChartCanvas');
+      if (!canvas) return;
+      const showW = document.getElementById('chkShowWeight')?.checked ?? true;
+      const showBf = document.getElementById('chkShowBf')?.checked ?? true;
+      const { ctx, w, h } = setupHiDPI(canvas, 270);
+      ctx.clearRect(0, 0, w, h);
+      const pts = state.measurements;
+      if (!pts.length || (!showW && !showBf)) {
+        ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--muted').trim() || '#8b9bb4';
+        ctx.font = '13px Inter, system-ui, sans-serif';
+        ctx.fillText('Selecione ao menos uma curva ou adicione medições.', 24, 135);
+        return;
+      }
+      const padL = 46, padR = 46, padT = 24, padB = 34;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#00e5ff';
+      const purple = getComputedStyle(document.body).getPropertyValue('--accent-2').trim() || '#a855f7';
+      const textCol = getComputedStyle(document.body).getPropertyValue('--text').trim() || '#e6edf7';
+      const mutedCol = getComputedStyle(document.body).getPropertyValue('--muted').trim() || '#8b9bb4';
+
+      // Horizontal grid lines
+      ctx.strokeStyle = 'rgba(139,155,180,0.18)';
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const y = padT + (plotH * g) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      }
+
+      const xAt = (i) => padL + (pts.length === 1 ? plotW / 2 : (i / (pts.length - 1)) * plotW);
+
+      if (showW) {
+        const ws = pts.map(p => p.weight);
+        const minW = Math.min(...ws) - 1, maxW = Math.max(...ws) + 1;
+        const spanW = Math.max(maxW - minW, 1);
+        ctx.strokeStyle = accent; ctx.lineWidth = 2.8; ctx.beginPath();
+        pts.forEach((p, i) => {
+          const x = xAt(i), y = padT + plotH - ((p.weight - minW) / spanW) * plotH;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.font = '600 11px Inter, system-ui, sans-serif';
+        pts.forEach((p, i) => {
+          const x = xAt(i), y = padT + plotH - ((p.weight - minW) / spanW) * plotH;
+          ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = textCol; ctx.fillText(p.weight.toFixed(1) + 'kg', x - 18, y - 9);
+        });
+      }
+
+      if (showBf) {
+        const bfs = pts.map(p => p.bf);
+        const minB = Math.min(...bfs) - 1, maxB = Math.max(...bfs) + 1;
+        const spanB = Math.max(maxB - minB, 1);
+        ctx.strokeStyle = purple; ctx.lineWidth = 2.8; ctx.beginPath();
+        pts.forEach((p, i) => {
+          const x = xAt(i), y = padT + plotH - ((p.bf - minB) / spanB) * plotH;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.font = '600 11px Inter, system-ui, sans-serif';
+        pts.forEach((p, i) => {
+          const x = xAt(i), y = padT + plotH - ((p.bf - minB) / spanB) * plotH;
+          ctx.fillStyle = purple; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = purple; ctx.fillText(p.bf.toFixed(1) + '%', x - 16, y + 16);
+        });
+      }
+
+      // X axis labels in DD/MM
+      ctx.fillStyle = mutedCol;
+      ctx.font = '11px Inter, system-ui, sans-serif';
+      pts.forEach((p, i) => {
+        ctx.fillText(fmtDDMM(p.date), xAt(i) - 15, h - 10);
+      });
+    }
+    if (document.getElementById('chkShowWeight')) document.getElementById('chkShowWeight').onchange = drawGoalDualChart;
+    if (document.getElementById('chkShowBf')) document.getElementById('chkShowBf').onchange = drawGoalDualChart;
+
     function renderGoalSection() {
       document.getElementById('goalWeight').value = state.goal.targetWeight;
       document.getElementById('goalBf').value = state.goal.targetBf;
@@ -1450,9 +1620,9 @@
         <div class="kpi"><div class="muted">Falta %BF</div><div class="val">${diffBf !== '—' ? diffBf + '%' : '—'}</div></div>`;
       document.querySelector('#goalTable tbody').innerHTML = state.measurements.slice().reverse().map((m, rIdx) => {
         const realIdx = state.measurements.length - 1 - rIdx;
-        return `<tr><td>${m.date}</td><td>${m.weight} kg</td><td>${m.bf}%</td><td><button class="sm danger" onclick="deleteMeasurement(${realIdx})">Excluir</button></td></tr>`;
+        return `<tr><td>${fmtDDMMYY(m.date)}</td><td>${m.weight} kg</td><td>${m.bf}%</td><td><button class="sm danger" onclick="deleteMeasurement(${realIdx})">Excluir</button></td></tr>`;
       }).join('');
-      drawLineChart('goalChartCanvas', state.measurements.map(m => ({ label: m.date.slice(5), value: m.weight })), 'kg');
+      drawGoalDualChart();
     }
 
     // PWA Install
@@ -1461,10 +1631,277 @@
     document.getElementById('btnInstall').onclick = async () => { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; document.getElementById('btnInstall').classList.add('hidden'); };
     if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
 
+
+    // Date formatters: DD/MM and DD/MM/AA
+    function fmtDDMM(iso) {
+      if (!iso || iso.length < 10) return iso || '—';
+      return iso.slice(8,10) + '/' + iso.slice(5,7);
+    }
+    function fmtDDMMYY(iso) {
+      if (!iso || iso.length < 10) return iso || '—';
+      return iso.slice(8,10) + '/' + iso.slice(5,7) + '/' + iso.slice(2,4);
+    }
+    function setupHiDPI(canvas, heightCss = 270) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(rect.width || 680, 300);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(heightCss * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: heightCss };
+    }
+
+    // Dynamic labels for mL vs cps in Estoque
+    const invUnitEl = document.getElementById('invUnit');
+    if (invUnitEl) {
+      invUnitEl.onchange = () => {
+        const isCps = invUnitEl.value === 'cps';
+        document.getElementById('invQtyLabel').textContent = isCps ? 'Quantidade disponível (cps)' : 'Volume total disponível (mL)';
+        document.getElementById('invConcLabel').textContent = isCps ? 'Concentração (mg/cp)' : 'Concentração (mg/mL)';
+      };
+    }
+
+    // Plotter (Bateman simplified superposition)
+    function renderPlotter() {
+      const sel = document.getElementById('plotterProtoSelect');
+      if (!sel) return;
+      const currentVal = sel.value;
+      sel.innerHTML = state.protocols.map(p => `<option value="${p.id}">${p.name}${p.active ? ' (ATIVO)' : ''}</option>`).join('');
+      if (currentVal && state.protocols.some(p => p.id === currentVal)) sel.value = currentVal;
+      else {
+        const act = state.protocols.find(p => p.active);
+        if (act) sel.value = act.id;
+      }
+      const proto = state.protocols.find(p => p.id === sel.value);
+      if (!proto) return;
+      const hlDays = Math.max(parseFloat(document.getElementById('plotterHalfLife').value) || 6.6, 0.5);
+      const ke = Math.LN2 / hlDays;
+      const ka = ke * 5.0; // absorption rate constant
+      const totalDays = Math.max((proto.weeks || 8) * 7, 14);
+      const step = 0.5;
+      const times = [];
+      for (let t = 0; t <= totalDays; t += step) times.push(t);
+      const series = new Array(times.length).fill(0);
+
+      let totalWeeklyMg = 0;
+      (proto.compounds || []).forEach(c => {
+        const doseMg = c.unit === 'mcg' ? c.dose / 1000 : c.dose;
+        const apw = appsPerWeek(c);
+        totalWeeklyMg += doseMg * apw;
+        const interval = 7 / Math.max(apw, 0.1);
+        const durDays = (c.weeks || proto.weeks || 8) * 7;
+        for (let d = 0; d <= durDays; d += interval) {
+          for (let i = 0; i < times.length; i++) {
+            const dt = times[i] - d;
+            if (dt > 0) {
+              const bateman = (ka / (ka - ke)) * (Math.exp(-ke * dt) - Math.exp(-ka * dt));
+              series[i] += doseMg * bateman;
+            }
+          }
+        }
+      });
+
+      const peak = Math.max(...series, 0);
+      const tailVal = series[series.length - 1] || 0;
+      const steady = series.slice(Math.floor(series.length * 0.4), Math.floor(series.length * 0.85));
+      const avgSteady = steady.length ? steady.reduce((a,b) => a+b, 0) / steady.length : 0;
+
+      document.getElementById('plotterKpis').innerHTML = `
+        <div class="kpi"><div class="muted">Carga Semanal Total</div><div class="val">${totalWeeklyMg.toFixed(1)} mg</div></div>
+        <div class="kpi"><div class="muted">Pico Estimado</div><div class="val">${peak.toFixed(1)} mg</div></div>
+        <div class="kpi"><div class="muted">Média Steady-State</div><div class="val">${avgSteady.toFixed(1)} mg</div></div>
+        <div class="kpi"><div class="muted">Residual Final</div><div class="val">${tailVal.toFixed(1)} mg</div></div>`;
+
+      document.querySelector('#plotterSummaryTable tbody').innerHTML = (proto.compounds || []).map(c => {
+        const doseMg = c.unit === 'mcg' ? c.dose / 1000 : c.dose;
+        const wk = doseMg * appsPerWeek(c);
+        return `<tr>
+          <td><strong>${c.compound}</strong></td>
+          <td>${c.dose} ${c.unit}</td>
+          <td>${freqLabel(c)}</td>
+          <td>${c.weeks || proto.weeks} sem</td>
+          <td>${wk.toFixed(2)} mg/sem</td>
+          <td>${hlDays.toFixed(1)} dias</td>
+        </tr>`;
+      }).join('');
+
+      // Draw HiDPI curve
+      const canvas = document.getElementById('plotterCanvas');
+      const { ctx, w, h } = setupHiDPI(canvas, 270);
+      ctx.clearRect(0, 0, w, h);
+      const padL = 48, padR = 18, padT = 18, padB = 30;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      const maxY = Math.max(peak * 1.15, 1);
+
+      // Subtle grid
+      ctx.strokeStyle = 'rgba(139,155,180,0.18)';
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const y = padT + (plotH * g) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--muted').trim() || '#8b9bb4';
+        ctx.font = '11px Inter, system-ui, sans-serif';
+        ctx.fillText(Math.round(maxY * (1 - g/4)) + 'mg', 4, y + 4);
+      }
+
+      // Line
+      const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#00e5ff';
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      series.forEach((v, i) => {
+        const x = padL + (i / Math.max(series.length - 1, 1)) * plotW;
+        const y = padT + plotH - (v / maxY) * plotH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Week ticks
+      ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--muted').trim() || '#8b9bb4';
+      const weeks = Math.max(proto.weeks || 8, 1);
+      const tickStep = Math.max(Math.ceil(weeks / 8), 1);
+      for (let wk = 0; wk <= weeks; wk += tickStep) {
+        const x = padL + (wk / weeks) * plotW;
+        ctx.fillText('S' + wk, x - 6, h - 10);
+      }
+    }
+    const btnRP = document.getElementById('btnRenderPlotter');
+    if (btnRP) btnRP.onclick = renderPlotter;
+    const pSel = document.getElementById('plotterProtoSelect');
+    if (pSel) pSel.onchange = renderPlotter;
+
+
+    // Supabase Cloud Auth + Sync (Google OAuth)
+    const SB_CFG_KEY = 'bio_ops_supabase_cfg_v07';
+    let sbClient = null;
+    let sbUser = null;
+    let cloudSyncTimer = null;
+
+    function loadSbConfig() {
+      try { return JSON.parse(localStorage.getItem(SB_CFG_KEY) || '{}'); }
+      catch { return {}; }
+    }
+    function saveSbConfig(cfg) {
+      localStorage.setItem(SB_CFG_KEY, JSON.stringify(cfg));
+    }
+    function updateAuthUI() {
+      const badge = document.getElementById('authStatusBadge');
+      const outBox = document.getElementById('authLoggedOutBox');
+      const inBox = document.getElementById('authLoggedInBox');
+      const emailEl = document.getElementById('authUserEmail');
+      if (sbUser) {
+        badge.textContent = 'Nuvem Ativa';
+        badge.className = 'badge active';
+        outBox.classList.add('hidden');
+        inBox.classList.remove('hidden');
+        emailEl.textContent = sbUser.email || sbUser.id;
+      } else {
+        badge.textContent = sbClient ? 'Google Pronto' : 'Modo Local';
+        badge.className = sbClient ? 'badge accent' : 'badge';
+        outBox.classList.remove('hidden');
+        inBox.classList.add('hidden');
+      }
+    }
+
+    async function cloudPush() {
+      if (!sbClient || !sbUser) { toast('Faça login com o Google primeiro.'); return; }
+      const { error } = await sbClient
+        .from('bio_ops_profiles')
+        .upsert({
+          user_id: sbUser.id,
+          state_json: state,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id' });
+      if (error) { toast('Erro ao salvar na nuvem: ' + error.message); return; }
+      toast('Dados sincronizados na nuvem.');
+    }
+
+    async function cloudPull() {
+      if (!sbClient || !sbUser) { toast('Faça login com o Google primeiro.'); return; }
+      const { data, error } = await sbClient
+        .from('bio_ops_profiles')
+        .select('state_json')
+        .eq('user_id', sbUser.id)
+        .maybeSingle();
+      if (error) { toast('Erro ao baixar da nuvem: ' + error.message); return; }
+      if (data?.state_json) {
+        state = { ...structuredClone(defaultState), ...data.state_json };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        initAll();
+    initSupabase();
+        toast('Dados carregados da nuvem.');
+      } else {
+        toast('Nenhum snapshot encontrado na nuvem ainda.');
+      }
+    }
+
+    function scheduleCloudPush() {
+      if (!sbClient || !sbUser) return;
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(() => { cloudPush(); }, 1200);
+    }
+
+    // Wrap saveState so every local change also schedules cloud sync when logged in
+    const _baseSaveState = saveState;
+    saveState = function() {
+      _baseSaveState();
+      scheduleCloudPush();
+    };
+
+    async function initSupabase() {
+      const cfg = loadSbConfig();
+      document.getElementById('sbUrl').value = cfg.url || '';
+      document.getElementById('sbKey').value = cfg.key || '';
+      if (!cfg.url || !cfg.key || !window.supabase) { updateAuthUI(); return; }
+      sbClient = window.supabase.createClient(cfg.url, cfg.key, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      });
+      const { data } = await sbClient.auth.getSession();
+      sbUser = data?.session?.user || null;
+      updateAuthUI();
+      if (sbUser) await cloudPull();
+
+      sbClient.auth.onAuthStateChange(async (_event, session) => {
+        sbUser = session?.user || null;
+        updateAuthUI();
+        if (sbUser) await cloudPull();
+      });
+    }
+
+    document.getElementById('btnOpenCloudModal').onclick = () => document.getElementById('cloudModal').classList.remove('hidden');
+    document.getElementById('btnCloseCloudModal').onclick = () => document.getElementById('cloudModal').classList.add('hidden');
+    document.getElementById('btnSaveSbConfig').onclick = async () => {
+      const url = document.getElementById('sbUrl').value.trim();
+      const key = document.getElementById('sbKey').value.trim();
+      saveSbConfig({ url, key });
+      await initSupabase();
+      toast('Configuração Supabase salva.');
+    };
+    document.getElementById('btnGoogleLogin').onclick = async () => {
+      if (!sbClient) { toast('Salve a URL e Anon Key do Supabase primeiro.'); return; }
+      const redirectTo = window.location.origin + window.location.pathname;
+      const { error } = await sbClient.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo }
+      });
+      if (error) toast('Erro no login Google: ' + error.message);
+    };
+    document.getElementById('btnSignOut').onclick = async () => {
+      if (!sbClient) return;
+      await sbClient.auth.signOut();
+      sbUser = null;
+      updateAuthUI();
+      toast('Sessão encerrada.');
+    };
+    document.getElementById('btnCloudPush').onclick = cloudPush;
+    document.getElementById('btnCloudPull').onclick = cloudPull;
+
     function initAll() {
       applyTheme(); renderProtocols(); calcDilution(); renderWorkouts(); renderProgression(); renderDiet(); renderInventory(); renderHealth(); renderGoalSection();
     }
     initAll();
+    initSupabase();
   </script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
   "name": "Bio-Ops Beta",
   "short_name": "Bio-Ops",
-  "description": "Protocol Engine, Treino, Dieta (TACO/TBCA + Manual), Estoque e Acompanhamento de Meta (Beta v0.5)",
+  "description": "Protocol Engine, Plotter, Treino, Dieta, Estoque e Meta com Login Google/Supabase (Beta v0.7)",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0b0f17",
