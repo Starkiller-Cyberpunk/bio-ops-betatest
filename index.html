@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BIO-OPS // Beta v0.8.1</title>
+  <title>BIO-OPS // Beta v0.9.1</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
@@ -62,6 +62,13 @@
     }
     button:hover, .btn:hover { border-color: var(--accent); }
     button.primary { background: var(--accent); color: #061018; border-color: var(--accent); }
+    button.accent-btn { background: transparent; color: var(--accent); border-color: var(--accent); }
+    .install-banner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      background: linear-gradient(90deg, rgba(0,229,255,0.12), rgba(168,85,247,0.12));
+      border-bottom: 1px solid var(--border); padding: 10px 18px;
+    }
+    .install-banner-text { font-size: 13px; color: var(--text); }
     button.ok { background: var(--ok); color: #061018; border-color: var(--ok); }
     button.danger { border-color: var(--danger); color: var(--danger); background: transparent; }
     button.sm { padding: 5px 9px; font-size: 12px; }
@@ -134,10 +141,11 @@
     .day-chip input { width: auto; margin: 0; }
     .spot-map-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: start; }
     .svg-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
-    .muscle-fiber { stroke: rgba(255,255,255,0.22); stroke-width: 1; fill: none; pointer-events: none; }
-    body.theme-clean .muscle-fiber { stroke: rgba(15,23,42,0.18); }
-    .muscle-body { fill: rgba(220,38,38,0.18); stroke: rgba(239,68,68,0.45); stroke-width: 1.2; transition: 0.15s; }
-    .muscle-body:hover { fill: rgba(220,38,38,0.28); }
+    .anat-sil { fill: rgba(148,163,184,0.12); stroke: rgba(148,163,184,0.45); stroke-width: 1.4; }
+    .muscle-fiber { stroke: rgba(255,255,255,0.18); stroke-width: 0.9; fill: none; pointer-events: none; stroke-linecap: round; }
+    body.theme-clean .muscle-fiber { stroke: rgba(15,23,42,0.16); }
+    .muscle-body { fill: url(#muscleGrad3D); stroke: rgba(185,28,28,0.55); stroke-width: 1.1; transition: 0.18s; }
+    .muscle-body:hover { filter: brightness(1.18); }
     .map-spot { cursor: pointer; fill: rgba(0,229,255,0.34); stroke: var(--accent); stroke-width: 2; transition: 0.15s; }
     .map-spot.sc { fill: rgba(168,85,247,0.34); stroke: var(--accent-2); }
     .map-spot:hover, .map-spot.selected { fill: rgba(16,185,129,0.65); stroke: var(--ok); stroke-width: 2.5; }
@@ -170,15 +178,24 @@
   <header>
     <div class="brand">
       <img src="icons/icon-192.png" alt="Bio-Ops" class="brand-icon" />
-      <span>BIO-OPS // BETA v0.8.1</span>
+      <span>BIO-OPS // BETA v0.9.1</span>
     </div>
     <div class="actions">
-      <span id="authStatusBadge" class="badge">Modo Local</span>
-      <button id="btnOpenCloudModal">Conta / Google</button>
-      <button id="btnInstall" class="primary hidden">Instalar App</button>
+      <button id="btnOpenCloudModal" class="primary">Log-In</button>
+      <button id="btnInstall" class="accent-btn">Instalar App</button>
       <button id="btnTheme">Tema: Cyberpunk</button>
     </div>
   </header>
+
+  <div id="installBanner" class="install-banner">
+    <div class="install-banner-text">
+      <strong>📲 Instale o Bio-Ops</strong> no seu celular ou PC para abrir em tela cheia e usar com mais rapidez.
+    </div>
+    <div class="actions">
+      <button id="btnBannerInstall" class="primary sm">Instalar App</button>
+      <button id="btnDismissBanner" class="sm">Fechar</button>
+    </div>
+  </div>
 
   <nav class="main-nav" id="tabs">
     <button class="tab active" data-tab="protocolos">Protocolos e Spots</button>
@@ -291,98 +308,89 @@
 
         <!-- (iii) Mapa de Aplicação -->
         <div id="sub-proto-map" class="card hidden">
-          <h2>Mapa Anatômico de Aplicação (Sentido das Fibras Musculares)</h2>
+          <h2>Mapa Anatômico de Aplicação</h2>
           <div class="spot-legend">
             <span class="badge accent">Ciano = Intramuscular (IM)</span>
             <span class="badge sc">Roxo = Subcutâneo (SC)</span>
-            <span class="badge warn">Linhas internas = sentido das fibras</span>
+            <span class="badge warn">Clique no ponto para guia e limite de volume</span>
           </div>
           <div class="spot-map-grid">
             <div class="svg-box">
               <div class="muted" style="margin-bottom:6px;"><strong>Vista Frontal</strong></div>
-              <svg viewBox="0 0 220 340" width="210" height="325">
+              <svg viewBox="0 0 240 380" width="225" height="356" aria-label="Anatomia Frontal">
                 <defs>
-                  <linearGradient id="muscleGradF" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#ef4444" stop-opacity="0.32"/>
-                    <stop offset="100%" stop-color="#7f1d1d" stop-opacity="0.18"/>
+                  <linearGradient id="muscleGrad3D" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#f87171" stop-opacity="0.45"/>
+                    <stop offset="55%" stop-color="#dc2626" stop-opacity="0.30"/>
+                    <stop offset="100%" stop-color="#7f1d1d" stop-opacity="0.22"/>
                   </linearGradient>
+                  <radialGradient id="skinShade" cx="50%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#cbd5e1" stop-opacity="0.18"/>
+                    <stop offset="100%" stop-color="#334155" stop-opacity="0.06"/>
+                  </radialGradient>
                 </defs>
-                <!-- Head & Neck -->
-                <circle cx="110" cy="30" r="19" fill="none" stroke="currentColor" opacity="0.3"/>
-                <rect x="102" y="49" width="16" height="14" rx="4" fill="url(#muscleGradF)" stroke="rgba(239,68,68,0.35)"/>
-                <!-- Deltoids (left/right) -->
-                <path class="muscle-body" d="M74,62 C52,66 44,86 48,108 C56,112 68,106 74,94 Z"/>
-                <path class="muscle-body" d="M146,62 C168,66 176,86 172,108 C164,112 152,106 146,94 Z"/>
-                <path class="muscle-fiber" d="M68,68 Q56,82 54,102 M63,66 Q51,82 50,104 M72,72 Q62,84 60,99"/>
-                <path class="muscle-fiber" d="M152,68 Q164,82 166,102 M157,66 Q169,82 170,104 M148,72 Q158,84 160,99"/>
+                <!-- Body contour -->
+                <path class="anat-sil" fill="url(#skinShade)" d="M120,16 C133,16 141,26 141,40 C141,51 135,58 129,61 L132,70 C156,74 176,82 184,104 L196,178 C198,186 188,190 183,182 L171,122 L162,130 L158,194 C166,216 170,256 164,300 L158,360 L139,360 L134,274 L120,216 L106,274 L101,360 L82,360 L76,300 C70,256 74,216 82,194 L78,130 L69,122 L57,182 C52,190 42,186 44,178 L56,104 C64,82 84,74 108,70 L111,61 C105,58 99,51 99,40 C99,26 107,16 120,16 Z"/>
+                <!-- Deltoids -->
+                <path class="muscle-body" d="M84,74 C66,78 56,94 60,118 C68,120 77,112 82,100 Z"/>
+                <path class="muscle-body" d="M156,74 C174,78 184,94 180,118 C172,120 163,112 158,100 Z"/>
+                <path class="muscle-fiber" d="M77,80 Q67,96 65,112 M71,80 Q62,96 62,113 M163,80 Q173,96 175,112 M169,80 Q178,96 178,113"/>
                 <!-- Pectorals -->
-                <path class="muscle-body" d="M75,64 L108,64 L108,100 Q92,106 75,98 Z"/>
-                <path class="muscle-body" d="M145,64 L112,64 L112,100 Q128,106 145,98 Z"/>
-                <path class="muscle-fiber" d="M78,72 L106,76 M78,80 L106,83 M78,89 L106,91"/>
-                <path class="muscle-fiber" d="M142,72 L114,76 M142,80 L114,83 M142,89 L114,91"/>
-                <!-- Core / Rectus Abdominis & Obliques -->
-                <path class="muscle-body" d="M84,104 L136,104 L132,166 L88,166 Z"/>
-                <path class="muscle-fiber" d="M110,105 L110,165 M86,120 L134,120 M87,136 L133,136 M88,151 L132,151"/>
-                <!-- Quads (Vastus Lateralis + Rectus Femoris) -->
-                <path class="muscle-body" d="M76,174 C68,210 70,256 78,284 L96,284 L98,176 Z"/>
-                <path class="muscle-body" d="M144,174 C152,210 150,256 142,284 L124,284 L122,176 Z"/>
-                <path class="muscle-fiber" d="M82,182 Q78,225 84,274 M88,180 Q86,225 90,276"/>
-                <path class="muscle-fiber" d="M138,182 Q142,225 136,274 M132,180 Q134,225 130,276"/>
-                <!-- Arms / Biceps -->
-                <path class="muscle-body" d="M46,112 C40,130 42,152 48,168 L62,164 C64,148 64,126 60,112 Z"/>
-                <path class="muscle-body" d="M174,112 C180,130 178,152 172,168 L158,164 C156,148 156,126 160,112 Z"/>
+                <path class="muscle-body" d="M84,76 L118,78 L118,116 Q102,123 84,114 Z"/>
+                <path class="muscle-body" d="M156,76 L122,78 L122,116 Q138,123 156,114 Z"/>
+                <path class="muscle-fiber" d="M88,88 L115,92 M87,98 L115,101 M152,88 L125,92 M153,98 L125,101"/>
+                <!-- Abs / Core -->
+                <path class="muscle-body" d="M96,122 L144,122 L140,188 L100,188 Z"/>
+                <path class="muscle-fiber" d="M120,123 L120,187 M98,139 L142,139 M99,155 L141,155 M100,171 L140,171"/>
+                <!-- Quads -->
+                <path class="muscle-body" d="M82,198 C75,232 76,272 84,300 L103,300 L108,200 Z"/>
+                <path class="muscle-body" d="M158,198 C165,232 164,272 156,300 L137,300 L132,200 Z"/>
+                <path class="muscle-fiber" d="M88,208 Q84,250 89,292 M95,206 Q93,250 96,294 M152,208 Q156,250 151,292 M145,206 Q147,250 144,294"/>
                 <!-- IM Spots -->
-                <circle class="map-spot" data-spot="deltoide" cx="56" cy="86" r="9"/>
-                <circle class="map-spot" data-spot="deltoide" cx="164" cy="86" r="9"/>
-                <circle class="map-spot" data-spot="ventrogluteo" cx="72" cy="172" r="8"/>
-                <circle class="map-spot" data-spot="ventrogluteo" cx="148" cy="172" r="8"/>
-                <ellipse class="map-spot" data-spot="vasto_lateral" cx="78" cy="232" rx="6.5" ry="18"/>
-                <ellipse class="map-spot" data-spot="vasto_lateral" cx="142" cy="232" rx="6.5" ry="18"/>
+                <circle class="map-spot" data-spot="deltoide" cx="68" cy="96" r="8.5"/>
+                <circle class="map-spot" data-spot="deltoide" cx="172" cy="96" r="8.5"/>
+                <circle class="map-spot" data-spot="ventrogluteo" cx="80" cy="190" r="8"/>
+                <circle class="map-spot" data-spot="ventrogluteo" cx="160" cy="190" r="8"/>
+                <ellipse class="map-spot" data-spot="vasto_lateral" cx="86" cy="252" rx="6.5" ry="18"/>
+                <ellipse class="map-spot" data-spot="vasto_lateral" cx="154" cy="252" rx="6.5" ry="18"/>
                 <!-- SC Spots -->
-                <circle class="map-spot sc" data-spot="abdomen" cx="96" cy="138" r="8"/>
-                <circle class="map-spot sc" data-spot="abdomen" cx="124" cy="138" r="8"/>
-                <ellipse class="map-spot sc" data-spot="coxa_sc" cx="94" cy="208" rx="5.5" ry="11"/>
-                <ellipse class="map-spot sc" data-spot="coxa_sc" cx="126" cy="208" rx="5.5" ry="11"/>
+                <circle class="map-spot sc" data-spot="abdomen" cx="107" cy="160" r="7.5"/>
+                <circle class="map-spot sc" data-spot="abdomen" cx="133" cy="160" r="7.5"/>
+                <ellipse class="map-spot sc" data-spot="coxa_sc" cx="100" cy="232" rx="5.5" ry="10"/>
+                <ellipse class="map-spot sc" data-spot="coxa_sc" cx="140" cy="232" rx="5.5" ry="10"/>
               </svg>
             </div>
 
             <div class="svg-box">
               <div class="muted" style="margin-bottom:6px;"><strong>Vista Posterior</strong></div>
-              <svg viewBox="0 0 220 340" width="210" height="325">
-                <!-- Head & Neck -->
-                <circle cx="110" cy="30" r="19" fill="none" stroke="currentColor" opacity="0.3"/>
-                <rect x="102" y="49" width="16" height="14" rx="4" fill="url(#muscleGradF)" stroke="rgba(239,68,68,0.35)"/>
-                <!-- Traps & Upper Back / Lats -->
-                <path class="muscle-body" d="M74,64 L110,56 L146,64 L138,142 L82,142 Z"/>
-                <path class="muscle-fiber" d="M110,58 L110,140 M82,76 L110,92 M138,76 L110,92 M84,96 L110,112 M136,96 L110,112 M86,118 L110,130 M134,118 L110,130"/>
-                <!-- Posterior Delts -->
-                <path class="muscle-body" d="M74,62 C52,66 44,86 48,108 C56,112 68,106 74,94 Z"/>
-                <path class="muscle-body" d="M146,62 C168,66 176,86 172,108 C164,112 152,106 146,94 Z"/>
-                <path class="muscle-fiber" d="M68,68 Q56,82 54,102 M152,68 Q164,82 166,102"/>
+              <svg viewBox="0 0 240 380" width="225" height="356" aria-label="Anatomia Posterior">
+                <path class="anat-sil" fill="url(#skinShade)" d="M120,16 C133,16 141,26 141,40 C141,51 135,58 129,61 L132,70 C156,74 176,82 184,104 L196,178 C198,186 188,190 183,182 L171,122 L162,130 L158,194 C166,216 170,256 164,300 L158,360 L139,360 L134,274 L120,216 L106,274 L101,360 L82,360 L76,300 C70,256 74,216 82,194 L78,130 L69,122 L57,182 C52,190 42,186 44,178 L56,104 C64,82 84,74 108,70 L111,61 C105,58 99,51 99,40 C99,26 107,16 120,16 Z"/>
+                <!-- Traps / Lats -->
+                <path class="muscle-body" d="M84,74 L120,64 L156,74 L148,162 L92,162 Z"/>
+                <path class="muscle-fiber" d="M120,66 L120,160 M92,86 L120,104 M148,86 L120,104 M94,110 L120,126 M146,110 L120,126 M96,134 L120,146 M144,134 L120,146"/>
+                <!-- Rear Delts -->
+                <path class="muscle-body" d="M84,74 C66,78 56,94 60,118 C68,120 77,112 82,100 Z"/>
+                <path class="muscle-body" d="M156,74 C174,78 184,94 180,118 C172,120 163,112 158,100 Z"/>
                 <!-- Glutes -->
-                <path class="muscle-body" d="M76,144 L109,144 L109,192 Q86,198 72,182 Q70,162 76,144 Z"/>
-                <path class="muscle-body" d="M144,144 L111,144 L111,192 Q134,198 148,182 Q150,162 144,144 Z"/>
-                <path class="muscle-fiber" d="M80,152 Q92,166 106,174 M76,166 Q90,178 106,184"/>
-                <path class="muscle-fiber" d="M140,152 Q128,166 114,174 M144,166 Q130,178 114,184"/>
+                <path class="muscle-body" d="M84,166 L118,166 L118,214 Q92,220 80,202 Q78,184 84,166 Z"/>
+                <path class="muscle-body" d="M156,166 L122,166 L122,214 Q148,220 160,202 Q162,184 156,166 Z"/>
+                <path class="muscle-fiber" d="M88,176 Q102,190 115,198 M86,192 Q100,204 115,208 M152,176 Q138,190 125,198 M154,192 Q140,204 125,208"/>
                 <!-- Hamstrings -->
-                <path class="muscle-body" d="M74,196 L104,196 L100,284 L78,284 Z"/>
-                <path class="muscle-body" d="M146,196 L116,196 L120,284 L142,284 Z"/>
-                <path class="muscle-fiber" d="M86,200 L86,280 M94,200 L92,280 M134,200 L134,280 M126,200 L128,280"/>
-                <!-- Triceps -->
-                <path class="muscle-body" d="M46,112 C40,130 42,152 48,168 L62,164 C64,148 64,126 60,112 Z"/>
-                <path class="muscle-body" d="M174,112 C180,130 178,152 172,168 L158,164 C156,148 156,126 160,112 Z"/>
+                <path class="muscle-body" d="M82,218 L112,218 L108,300 L86,300 Z"/>
+                <path class="muscle-body" d="M158,218 L128,218 L132,300 L154,300 Z"/>
+                <path class="muscle-fiber" d="M94,224 L94,294 M102,224 L100,294 M146,224 L146,294 M138,224 L140,294"/>
                 <!-- IM Spots -->
-                <circle class="map-spot" data-spot="deltoide" cx="56" cy="86" r="9"/>
-                <circle class="map-spot" data-spot="deltoide" cx="164" cy="86" r="9"/>
-                <circle class="map-spot" data-spot="dorsogluteo" cx="88" cy="164" r="10"/>
-                <circle class="map-spot" data-spot="dorsogluteo" cx="132" cy="164" r="10"/>
+                <circle class="map-spot" data-spot="deltoide" cx="68" cy="96" r="8.5"/>
+                <circle class="map-spot" data-spot="deltoide" cx="172" cy="96" r="8.5"/>
+                <circle class="map-spot" data-spot="dorsogluteo" cx="96" cy="186" r="9.5"/>
+                <circle class="map-spot" data-spot="dorsogluteo" cx="144" cy="186" r="9.5"/>
                 <!-- SC Spots -->
-                <circle class="map-spot sc" data-spot="braco_sc" cx="53" cy="128" r="7.5"/>
-                <circle class="map-spot sc" data-spot="braco_sc" cx="167" cy="128" r="7.5"/>
-                <circle class="map-spot sc" data-spot="flanco_sc" cx="80" cy="138" r="7.5"/>
-                <circle class="map-spot sc" data-spot="flanco_sc" cx="140" cy="138" r="7.5"/>
-                <circle class="map-spot sc" data-spot="gluteo_sup_sc" cx="92" cy="147" r="6.5"/>
-                <circle class="map-spot sc" data-spot="gluteo_sup_sc" cx="128" cy="147" r="6.5"/>
+                <circle class="map-spot sc" data-spot="braco_sc" cx="60" cy="138" r="7"/>
+                <circle class="map-spot sc" data-spot="braco_sc" cx="180" cy="138" r="7"/>
+                <circle class="map-spot sc" data-spot="flanco_sc" cx="90" cy="156" r="7"/>
+                <circle class="map-spot sc" data-spot="flanco_sc" cx="150" cy="156" r="7"/>
+                <circle class="map-spot sc" data-spot="gluteo_sup_sc" cx="102" cy="168" r="6"/>
+                <circle class="map-spot sc" data-spot="gluteo_sup_sc" cx="138" cy="168" r="6"/>
               </svg>
             </div>
 
@@ -395,15 +403,23 @@
           </div>
         </div>
 
-        <!-- (iv) Plotter Farmacocinético -->
+        <!-- (iv) Plotter Farmacocinético Independente -->
         <div id="sub-proto-plotter" class="content-stack hidden">
           <div class="card">
-            <h2>Plotter de Concentração (Modelo Bateman)</h2>
-            <p class="muted">Selecione um protocolo salvo para visualizar a curva estimada de acúmulo e decaimento ao longo das semanas.</p>
-            <div class="grid-3">
-              <div><label>Protocolo</label><select id="plotterProtoSelect"></select></div>
-              <div><label>Meia-vida referência (dias)</label><input id="plotterHalfLife" type="number" step="0.1" value="6.6" /></div>
-              <div style="display:flex;align-items:end;"><button class="primary" id="btnRenderPlotter">Atualizar Curva</button></div>
+            <h2>Plotter Farmacocinético Independente (Modelo Bateman)</h2>
+            <p class="muted">Simulador independente de acúmulo e decaimento sérico (referência de compostos com meias-vidas padrão). Adicione um ou mais compostos para visualizar a curva combinada.</p>
+            <div class="grid-4">
+              <div>
+                <label>Composto (Biblioteca PK)</label>
+                <select id="pkCompoundSelect"></select>
+              </div>
+              <div><label>Dose por aplicação (mg)</label><input id="pkDose" type="number" step="1" value="125" /></div>
+              <div><label>Intervalo entre doses (dias)</label><input id="pkInterval" type="number" step="0.5" value="3.5" /></div>
+              <div><label>Duração (semanas)</label><input id="pkWeeks" type="number" value="12" /></div>
+            </div>
+            <div class="row-actions" style="margin-top:10px;">
+              <button class="primary" id="btnAddPkEntry">Adicionar ao Gráfico</button>
+              <button class="danger" id="btnClearPkEntries">Limpar Gráfico</button>
             </div>
             <div class="chart-box">
               <canvas id="plotterCanvas"></canvas>
@@ -411,13 +427,12 @@
             <div class="kpi-row" id="plotterKpis"></div>
             <div class="table-wrap" style="margin-top:12px;">
               <table id="plotterSummaryTable">
-                <thead><tr><th>Composto</th><th>Dose</th><th>Frequência</th><th>Duração</th><th>Total / sem</th><th>Meia-vida est.</th></tr></thead>
+                <thead><tr><th>Composto</th><th>Dose</th><th>A cada (dias)</th><th>Duração</th><th>Total / sem</th><th>Meia-vida (t½)</th><th>Ação</th></tr></thead>
                 <tbody></tbody>
               </table>
             </div>
           </div>
         </div>
-
       </div>
     </section>
 
@@ -498,7 +513,9 @@
             <select id="progExSelect" style="max-width:340px;margin:0;"></select>
             <button id="btnCoachSummary">Copiar Resumo p/ Coach</button>
           </div>
-          <canvas id="chartCanvas" width="760" height="260"></canvas>
+          <div class="chart-box">
+            <canvas id="chartCanvas"></canvas>
+          </div>
           <div class="table-wrap">
             <table id="progTable">
               <thead><tr><th>Data</th><th>Dia / Bloco</th><th>Exercício</th><th>Carga (kg)</th><th>Ações</th></tr></thead>
@@ -722,6 +739,8 @@
 
       <div id="authLoggedOutBox" class="subcard">
         <h4>Acesso com E-mail e Senha</h4>
+        <label>Nome de usuário (para criar conta)</label>
+        <input id="authUsername" type="text" placeholder="Ex.: Rodrigo" />
         <label>E-mail</label>
         <input id="authEmail" type="email" placeholder="seu@email.com" />
         <label>Senha (mínimo 6 caracteres)</label>
@@ -756,10 +775,23 @@
     </div>
   </div>
 
+  <div class="modal-backdrop hidden" id="installModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 style="margin:0;">Instalar Bio-Ops</h3>
+        <button class="sm" id="btnCloseInstallModal">✕</button>
+      </div>
+      <div id="installModalBody" class="subcard" style="font-size:13px;line-height:1.6;"></div>
+      <div class="row-actions" style="margin-top:12px;">
+        <button class="primary" id="btnCloseInstallOk" style="width:100%;">Entendi</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast hidden" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'bio_ops_beta_state_v081';
+    const STORAGE_KEY = 'bio_ops_beta_state_v091';
     const SPOT_GUIDES = {
       deltoide: {
         title: 'Deltóide Lateral (Ombro)',
@@ -1303,58 +1335,72 @@
               <button class="sm danger" onclick="deleteLoadLog('${r.dayId}','${r.exId}',${r.idx})">Excluir</button>
             </td>
           </tr>`).join('');
-        drawLineChart('chartCanvas', rows.map(r => ({ label: r.date.slice(5), value: r.weight })), 'kg');
+        drawLineChart('chartCanvas', rows.map(r => ({ label: fmtDDMM(r.date), value: r.weight })), 'kg');
       };
       sel.onchange = draw;
       draw();
     }
     function drawLineChart(canvasId, pts, unit) {
       const canvas = document.getElementById(canvasId);
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!canvas) return;
+      const { ctx, w, h } = setupHiDPI(canvas, 270);
+      ctx.clearRect(0, 0, w, h);
+      const mutedCol = getComputedStyle(document.body).getPropertyValue('--muted').trim() || '#8b9bb4';
+      const textCol = getComputedStyle(document.body).getPropertyValue('--text').trim() || '#e6edf7';
+      const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#00e5ff';
       if (!pts.length) {
-        ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--muted').trim() || '#8b9bb4';
-        ctx.font = '14px sans-serif';
-        ctx.fillText('Sem registros ainda.', 24, 130);
+        ctx.fillStyle = mutedCol;
+        ctx.font = '13px Inter, system-ui, sans-serif';
+        ctx.fillText('Sem registros ainda.', 24, 135);
         return;
       }
       const vals = pts.map(p => p.value);
-      const minV = Math.min(...vals);
-      const maxV = Math.max(...vals);
+      const minV = Math.min(...vals) - 1;
+      const maxV = Math.max(...vals) + 1;
       const span = Math.max(maxV - minV, 1);
-      const pad = 40, w = canvas.width - pad * 2, h = canvas.height - pad * 2;
-      ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#00e5ff';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
+      const padL = 48, padR = 24, padT = 24, padB = 34;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      ctx.strokeStyle = 'rgba(139,155,180,0.18)';
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const y = padT + (plotH * g) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.fillStyle = mutedCol; ctx.font = '11px Inter, system-ui, sans-serif';
+        ctx.fillText((maxV - (span * g) / 4).toFixed(0) + unit, 6, y + 4);
+      }
+      ctx.strokeStyle = accent; ctx.lineWidth = 2.8; ctx.beginPath();
+      const xAt = (i) => padL + (pts.length === 1 ? plotW / 2 : (i / (pts.length - 1)) * plotW);
+      const yAt = (v) => padT + plotH - ((v - minV) / span) * plotH;
       pts.forEach((p, i) => {
-        const x = pad + (pts.length === 1 ? w / 2 : (i / (pts.length - 1)) * w);
-        const y = pad + h - ((p.value - minV) / span) * h;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        if (i === 0) ctx.moveTo(xAt(i), yAt(p.value)); else ctx.lineTo(xAt(i), yAt(p.value));
       });
       ctx.stroke();
-      ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--text').trim() || '#fff';
-      ctx.font = '12px sans-serif';
+      ctx.font = '600 11px Inter, system-ui, sans-serif';
       pts.forEach((p, i) => {
-        const x = pad + (pts.length === 1 ? w / 2 : (i / (pts.length - 1)) * w);
-        const y = pad + h - ((p.value - minV) / span) * h;
-        ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillText(`${p.value}${unit}`, x - 18, y - 10);
-        ctx.fillText(p.label, x - 16, canvas.height - 10);
+        const x = xAt(i), y = yAt(p.value);
+        ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = textCol; ctx.fillText(p.value + unit, x - 16, y - 10);
+        ctx.fillStyle = mutedCol; ctx.fillText(p.label, x - 15, h - 10);
       });
     }
     document.getElementById('btnCoachSummary').onclick = () => {
       const active = state.workouts.find(w => w.active);
       if (!active) return;
-      const lines = [`Bio-Ops // ${active.name} (${active.type})`];
+      const lines = [`Bio-Ops // Relatório Completo: ${active.name} (${active.type})`];
       (active.days||[]).forEach(d => {
         lines.push(`\n[${d.name}]`);
         d.exercises.forEach(ex => {
-          const last = (ex.logs||[])[(ex.logs||[]).length - 1];
-          lines.push(`- ${ex.name} ${ex.sets}x${ex.reps}: ${last ? last.weight + 'kg (' + last.date + ')' : 'sem carga'}`);
+          const hist = (ex.logs || []).slice().sort((a,b) => a.date.localeCompare(b.date));
+          if (!hist.length) {
+            lines.push(`- ${ex.name} (${ex.sets}x${ex.reps}): sem cargas registradas`);
+          } else {
+            const entries = hist.map(l => `${fmtDDMMYY(l.date)}: ${l.weight}kg`).join(' | ');
+            lines.push(`- ${ex.name} (${ex.sets}x${ex.reps}): ${entries}`);
+          }
         });
       });
       navigator.clipboard?.writeText(lines.join('\n'));
-      toast('Resumo copiado para o coach!');
+      toast('Histórico completo copiado para o coach!');
     };
 
     // 3. Dieta e Macros
@@ -1683,10 +1729,73 @@
       drawGoalDualChart();
     }
 
-    // PWA Install
-    let deferredPrompt;
-    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; document.getElementById('btnInstall').classList.remove('hidden'); });
-    document.getElementById('btnInstall').onclick = async () => { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; document.getElementById('btnInstall').classList.add('hidden'); };
+    // PWA Install (sempre visível na página + guia para iOS/navegadores sem beforeinstallprompt)
+    let deferredPrompt = null;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const installBanner = document.getElementById('installBanner');
+    const btnInstall = document.getElementById('btnInstall');
+    const btnBannerInstall = document.getElementById('btnBannerInstall');
+
+    if (isStandalone) {
+      if (installBanner) installBanner.classList.add('hidden');
+      if (btnInstall) btnInstall.classList.add('hidden');
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      if (installBanner) installBanner.classList.add('hidden');
+      if (btnInstall) btnInstall.classList.add('hidden');
+      toast('Bio-Ops instalado com sucesso!');
+    });
+
+    function openInstallGuide() {
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+      const body = document.getElementById('installModalBody');
+      if (isIOS) {
+        body.innerHTML = `
+          <strong>No iPhone / iPad (Safari):</strong>
+          <ol style="padding-left:18px;margin:8px 0 0;">
+            <li>Toque no ícone de <strong>Compartilhar</strong> (quadrado com seta para cima na barra do Safari).</li>
+            <li>Role para baixo e toque em <strong>Adicionar à Tela de Início</strong>.</li>
+            <li>Confirme o nome <strong>Bio-Ops</strong> e toque em <strong>Adicionar</strong>.</li>
+          </ol>`;
+      } else {
+        body.innerHTML = `
+          <strong>Instalação pelo navegador:</strong>
+          <ol style="padding-left:18px;margin:8px 0 0;">
+            <li><strong>Android (Chrome/Edge):</strong> toque no menu <strong>⋮</strong> e escolha <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.</li>
+            <li><strong>PC (Chrome/Edge/Brave):</strong> clique no ícone de instalação na barra de endereços ou em <strong>Menu → Instalar Bio-Ops</strong>.</li>
+          </ol>`;
+      }
+      document.getElementById('installModal').classList.remove('hidden');
+    }
+
+    async function triggerInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          deferredPrompt = null;
+          if (installBanner) installBanner.classList.add('hidden');
+          if (btnInstall) btnInstall.classList.add('hidden');
+        }
+        return;
+      }
+      openInstallGuide();
+    }
+
+    if (btnInstall) btnInstall.onclick = triggerInstall;
+    if (btnBannerInstall) btnBannerInstall.onclick = triggerInstall;
+    document.getElementById('btnDismissBanner').onclick = () => installBanner.classList.add('hidden');
+    document.getElementById('btnCloseInstallModal').onclick = () => document.getElementById('installModal').classList.add('hidden');
+    document.getElementById('btnCloseInstallOk').onclick = () => document.getElementById('installModal').classList.add('hidden');
+
     if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
 
 
@@ -1720,49 +1829,99 @@
       };
     }
 
-    // Plotter (Bateman simplified superposition)
-    function renderPlotter() {
-      const sel = document.getElementById('plotterProtoSelect');
+    // Plotter Farmacocinético Independente (Biblioteca PK)
+    const PK_LIBRARY = [
+      { id: 'test_enant', name: 'Testosterona Enantato', hl: 6.6 },
+      { id: 'test_cipio', name: 'Testosterona Cipionato', hl: 7.5 },
+      { id: 'test_propi', name: 'Testosterona Propionato', hl: 0.8 },
+      { id: 'test_undec', name: 'Testosterona Undecanoato', hl: 20.9 },
+      { id: 'nand_deca', name: 'Nandrolona Decanoato (Deca)', hl: 12.0 },
+      { id: 'nand_npp', name: 'Nandrolona Fenilpropionato (NPP)', hl: 2.7 },
+      { id: 'mast_prop', name: 'Masteron Propionato', hl: 0.8 },
+      { id: 'mast_enant', name: 'Masteron Enantato', hl: 6.0 },
+      { id: 'primo_enant', name: 'Primobolan Enantato', hl: 7.0 },
+      { id: 'bold_undec', name: 'Boldenona Undecilenato', hl: 14.0 },
+      { id: 'tremb_ace', name: 'Trembolona Acetato', hl: 1.0 },
+      { id: 'tremb_enant', name: 'Trembolona Enantato', hl: 7.0 },
+      { id: 'oxand', name: 'Oxandrolona (oral)', hl: 0.38 },
+      { id: 'stano', name: 'Stanozolol (oral)', hl: 0.38 }
+    ];
+    let pkEntries = [
+      { id: 'pk_init', compId: 'test_enant', name: 'Testosterona Enantato', hl: 6.6, dose: 125, interval: 3.5, weeks: 12 }
+    ];
+
+    function initPkSelect() {
+      const sel = document.getElementById('pkCompoundSelect');
       if (!sel) return;
-      const currentVal = sel.value;
-      sel.innerHTML = state.protocols.map(p => `<option value="${p.id}">${p.name}${p.active ? ' (ATIVO)' : ''}</option>`).join('');
-      if (currentVal && state.protocols.some(p => p.id === currentVal)) sel.value = currentVal;
-      else {
-        const act = state.protocols.find(p => p.active);
-        if (act) sel.value = act.id;
+      sel.innerHTML = PK_LIBRARY.map(p => `<option value="${p.id}">${p.name} (t½ ${p.hl}d)</option>`).join('');
+    }
+    const btnAddPk = document.getElementById('btnAddPkEntry');
+    if (btnAddPk) {
+      btnAddPk.onclick = () => {
+        const compId = document.getElementById('pkCompoundSelect').value;
+        const meta = PK_LIBRARY.find(p => p.id === compId) || PK_LIBRARY[0];
+        const dose = parseFloat(document.getElementById('pkDose').value) || 0;
+        const interval = Math.max(parseFloat(document.getElementById('pkInterval').value) || 1, 0.5);
+        const weeks = Math.max(parseInt(document.getElementById('pkWeeks').value, 10) || 8, 1);
+        if (dose <= 0) { toast('Informe uma dose válida.'); return; }
+        pkEntries.push({ id: 'pk_' + Date.now(), compId, name: meta.name, hl: meta.hl, dose, interval, weeks });
+        renderPlotter();
+        toast('Composto adicionado ao Plotter.');
+      };
+    }
+    const btnClearPk = document.getElementById('btnClearPkEntries');
+    if (btnClearPk) {
+      btnClearPk.onclick = () => { pkEntries = []; renderPlotter(); };
+    }
+    window.removePkEntry = (id) => {
+      pkEntries = pkEntries.filter(e => e.id !== id);
+      renderPlotter();
+    };
+
+    function renderPlotter() {
+      initPkSelect();
+      const tbody = document.querySelector('#plotterSummaryTable tbody');
+      if (tbody) {
+        tbody.innerHTML = pkEntries.map(e => {
+          const wkMg = e.dose * (7 / e.interval);
+          return `<tr>
+            <td><strong>${e.name}</strong></td>
+            <td>${e.dose} mg</td>
+            <td>${e.interval} d</td>
+            <td>${e.weeks} sem</td>
+            <td>${wkMg.toFixed(1)} mg/sem</td>
+            <td>${e.hl} d</td>
+            <td><button class="sm danger" onclick="removePkEntry('${e.id}')">Remover</button></td>
+          </tr>`;
+        }).join('');
       }
-      const proto = state.protocols.find(p => p.id === sel.value);
-      if (!proto) return;
-      const hlDays = Math.max(parseFloat(document.getElementById('plotterHalfLife').value) || 6.6, 0.5);
-      const ke = Math.LN2 / hlDays;
-      const ka = ke * 5.0; // absorption rate constant
-      const totalDays = Math.max((proto.weeks || 8) * 7, 14);
+      const maxWeeks = Math.max(...pkEntries.map(e => e.weeks), 12);
+      const totalDays = maxWeeks * 7;
       const step = 0.5;
       const times = [];
       for (let t = 0; t <= totalDays; t += step) times.push(t);
-      const series = new Array(times.length).fill(0);
-
+      const totalSeries = new Array(times.length).fill(0);
       let totalWeeklyMg = 0;
-      (proto.compounds || []).forEach(c => {
-        const doseMg = c.unit === 'mcg' ? c.dose / 1000 : c.dose;
-        const apw = appsPerWeek(c);
-        totalWeeklyMg += doseMg * apw;
-        const interval = 7 / Math.max(apw, 0.1);
-        const durDays = (c.weeks || proto.weeks || 8) * 7;
-        for (let d = 0; d <= durDays; d += interval) {
+
+      pkEntries.forEach(e => {
+        totalWeeklyMg += e.dose * (7 / e.interval);
+        const ke = Math.LN2 / Math.max(e.hl, 0.25);
+        const ka = ke * 5.0;
+        const durDays = e.weeks * 7;
+        for (let d = 0; d <= durDays; d += e.interval) {
           for (let i = 0; i < times.length; i++) {
             const dt = times[i] - d;
             if (dt > 0) {
               const bateman = (ka / (ka - ke)) * (Math.exp(-ke * dt) - Math.exp(-ka * dt));
-              series[i] += doseMg * bateman;
+              totalSeries[i] += e.dose * bateman;
             }
           }
         }
       });
 
-      const peak = Math.max(...series, 0);
-      const tailVal = series[series.length - 1] || 0;
-      const steady = series.slice(Math.floor(series.length * 0.4), Math.floor(series.length * 0.85));
+      const peak = pkEntries.length ? Math.max(...totalSeries, 0) : 0;
+      const tailVal = pkEntries.length ? (totalSeries[totalSeries.length - 1] || 0) : 0;
+      const steady = totalSeries.slice(Math.floor(totalSeries.length * 0.4), Math.floor(totalSeries.length * 0.85));
       const avgSteady = steady.length ? steady.reduce((a,b) => a+b, 0) / steady.length : 0;
 
       document.getElementById('plotterKpis').innerHTML = `
@@ -1771,65 +1930,46 @@
         <div class="kpi"><div class="muted">Média Steady-State</div><div class="val">${avgSteady.toFixed(1)} mg</div></div>
         <div class="kpi"><div class="muted">Residual Final</div><div class="val">${tailVal.toFixed(1)} mg</div></div>`;
 
-      document.querySelector('#plotterSummaryTable tbody').innerHTML = (proto.compounds || []).map(c => {
-        const doseMg = c.unit === 'mcg' ? c.dose / 1000 : c.dose;
-        const wk = doseMg * appsPerWeek(c);
-        return `<tr>
-          <td><strong>${c.compound}</strong></td>
-          <td>${c.dose} ${c.unit}</td>
-          <td>${freqLabel(c)}</td>
-          <td>${c.weeks || proto.weeks} sem</td>
-          <td>${wk.toFixed(2)} mg/sem</td>
-          <td>${hlDays.toFixed(1)} dias</td>
-        </tr>`;
-      }).join('');
-
-      // Draw HiDPI curve
       const canvas = document.getElementById('plotterCanvas');
+      if (!canvas) return;
       const { ctx, w, h } = setupHiDPI(canvas, 270);
       ctx.clearRect(0, 0, w, h);
-      const padL = 48, padR = 18, padT = 18, padB = 30;
+      const mutedCol = getComputedStyle(document.body).getPropertyValue('--muted').trim() || '#8b9bb4';
+      if (!pkEntries.length) {
+        ctx.fillStyle = mutedCol;
+        ctx.font = '13px Inter, system-ui, sans-serif';
+        ctx.fillText('Adicione um composto acima para visualizar a curva.', 24, 135);
+        return;
+      }
+      const padL = 50, padR = 18, padT = 18, padB = 30;
       const plotW = w - padL - padR, plotH = h - padT - padB;
       const maxY = Math.max(peak * 1.15, 1);
 
-      // Subtle grid
       ctx.strokeStyle = 'rgba(139,155,180,0.18)';
       ctx.lineWidth = 1;
       for (let g = 0; g <= 4; g++) {
         const y = padT + (plotH * g) / 4;
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
-        ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--muted').trim() || '#8b9bb4';
-        ctx.font = '11px Inter, system-ui, sans-serif';
+        ctx.fillStyle = mutedCol; ctx.font = '11px Inter, system-ui, sans-serif';
         ctx.fillText(Math.round(maxY * (1 - g/4)) + 'mg', 4, y + 4);
       }
 
-      // Line
       const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#00e5ff';
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      series.forEach((v, i) => {
-        const x = padL + (i / Math.max(series.length - 1, 1)) * plotW;
+      ctx.strokeStyle = accent; ctx.lineWidth = 2.6; ctx.beginPath();
+      totalSeries.forEach((v, i) => {
+        const x = padL + (i / Math.max(totalSeries.length - 1, 1)) * plotW;
         const y = padT + plotH - (v / maxY) * plotH;
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
       ctx.stroke();
 
-      // Week ticks
-      ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--muted').trim() || '#8b9bb4';
-      const weeks = Math.max(proto.weeks || 8, 1);
-      const tickStep = Math.max(Math.ceil(weeks / 8), 1);
-      for (let wk = 0; wk <= weeks; wk += tickStep) {
-        const x = padL + (wk / weeks) * plotW;
+      ctx.fillStyle = mutedCol;
+      const tickStep = Math.max(Math.ceil(maxWeeks / 8), 1);
+      for (let wk = 0; wk <= maxWeeks; wk += tickStep) {
+        const x = padL + (wk / maxWeeks) * plotW;
         ctx.fillText('S' + wk, x - 6, h - 10);
       }
     }
-    const btnRP = document.getElementById('btnRenderPlotter');
-    if (btnRP) btnRP.onclick = renderPlotter;
-    const pSel = document.getElementById('plotterProtoSelect');
-    if (pSel) pSel.onchange = renderPlotter;
-
-
     // Supabase Cloud Auth + Sync (Google OAuth)
     const SB_CFG_KEY = 'bio_ops_supabase_cfg_v08';
     const DEFAULT_SB_URL = 'https://hkimzaujleqbppoucapf.supabase.co';
@@ -1853,19 +1993,26 @@
       localStorage.setItem(SB_CFG_KEY, JSON.stringify(cfg));
     }
     function updateAuthUI() {
-      const badge = document.getElementById('authStatusBadge');
+      const btn = document.getElementById('btnOpenCloudModal');
       const outBox = document.getElementById('authLoggedOutBox');
       const inBox = document.getElementById('authLoggedInBox');
       const emailEl = document.getElementById('authUserEmail');
       if (sbUser) {
-        badge.textContent = 'Nuvem Ativa';
-        badge.className = 'badge active';
+        const displayName = sbUser.user_metadata?.username || sbUser.user_metadata?.full_name || (sbUser.email ? sbUser.email.split('@')[0] : 'Usuário');
+        if (btn) {
+          btn.textContent = displayName;
+          btn.classList.remove('primary');
+          btn.classList.add('ok');
+        }
         outBox.classList.add('hidden');
         inBox.classList.remove('hidden');
-        emailEl.textContent = sbUser.email || sbUser.id;
+        emailEl.textContent = displayName + (sbUser.email ? ` (${sbUser.email})` : '');
       } else {
-        badge.textContent = sbClient ? 'Google Pronto' : 'Modo Local';
-        badge.className = sbClient ? 'badge accent' : 'badge';
+        if (btn) {
+          btn.textContent = 'Log-In';
+          btn.classList.remove('ok');
+          btn.classList.add('primary');
+        }
         outBox.classList.remove('hidden');
         inBox.classList.add('hidden');
       }
@@ -1956,10 +2103,15 @@
     };
     document.getElementById('btnEmailSignUp').onclick = async () => {
       if (!sbClient) { toast('Configuração Supabase ausente.'); return; }
+      const username = document.getElementById('authUsername').value.trim();
       const email = document.getElementById('authEmail').value.trim();
       const password = document.getElementById('authPassword').value;
       if (!email || password.length < 6) { toast('Use e-mail válido e senha com 6+ caracteres.'); return; }
-      const { data, error } = await sbClient.auth.signUp({ email, password });
+      const { data, error } = await sbClient.auth.signUp({
+        email,
+        password,
+        options: { data: { username: username || email.split('@')[0] } }
+      });
       if (error) { toast('Erro ao criar conta: ' + error.message); return; }
       if (data?.session) toast('Conta criada e conectada!');
       else toast('Conta criada! Verifique seu e-mail para confirmar (ou desative confirmação no Supabase).');

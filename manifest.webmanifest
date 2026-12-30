@@ -1,7 +1,7 @@
 {
   "name": "Bio-Ops Beta",
   "short_name": "Bio-Ops",
-  "description": "Protocol Engine, Plotter, Treino, Dieta, Estoque e Meta com Login Email/Google (Beta v0.8.1)",
+  "description": "Protocol Engine, Plotter Independente, Treino, Dieta, Estoque e Meta (Beta v0.9.1)",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0b0f17",
