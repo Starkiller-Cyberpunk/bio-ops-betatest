@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BIO-OPS // Beta v0.9.1</title>
+  <title>BIO-OPS // Beta v0.9.2</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
@@ -172,13 +172,49 @@
       border-radius: var(--radius); padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
     }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+
+    /* Mobile Drawer / Responsive v0.9.2 */
+    .mobile-sub-toggle { display: none; }
+    .sidebar-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 45;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+    }
+    .sidebar-backdrop.open { opacity: 1; pointer-events: auto; }
+    @media (max-width: 820px) {
+      header { padding: 10px 12px; gap: 8px; }
+      .brand { font-size: 14px; }
+      .actions { gap: 6px; }
+      .actions button { padding: 7px 10px; font-size: 12px; }
+      nav.main-nav { padding: 8px 12px; gap: 6px; -webkit-overflow-scrolling: touch; }
+      .tab { padding: 7px 12px; font-size: 12px; }
+      main { padding: 12px; }
+      .card { padding: 13px; }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr !important; }
+      .layout-split { grid-template-columns: 1fr; gap: 10px; }
+      .mobile-sub-toggle {
+        display: inline-flex; align-items: center; gap: 6px; width: 100%; justify-content: space-between;
+        padding: 10px 12px; background: var(--panel); border: 1px solid var(--border);
+        border-radius: 10px; color: var(--accent); font-weight: 700; font-size: 13px; cursor: pointer;
+      }
+      .sidebar {
+        position: fixed; top: 0; left: 0; bottom: 0; width: 270px; max-width: 82vw;
+        z-index: 50; border-radius: 0 14px 14px 0; padding: 18px 14px;
+        transform: translateX(-105%); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        box-shadow: 12px 0 36px rgba(0,0,0,0.45);
+        overflow-y: auto;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .kpi-row { grid-template-columns: repeat(2, 1fr); }
+      .table-wrap { -webkit-overflow-scrolling: touch; }
+      table { font-size: 12px; min-width: 480px; }
+    }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
       <img src="icons/icon-192.png" alt="Bio-Ops" class="brand-icon" />
-      <span>BIO-OPS // BETA v0.9.1</span>
+      <span>BIO-OPS // BETA v0.9.2</span>
     </div>
     <div class="actions">
       <button id="btnOpenCloudModal" class="primary">Log-In</button>
@@ -187,16 +223,6 @@
     </div>
   </header>
 
-  <div id="installBanner" class="install-banner">
-    <div class="install-banner-text">
-      <strong>📲 Instale o Bio-Ops</strong> no seu celular ou PC para abrir em tela cheia e usar com mais rapidez.
-    </div>
-    <div class="actions">
-      <button id="btnBannerInstall" class="primary sm">Instalar App</button>
-      <button id="btnDismissBanner" class="sm">Fechar</button>
-    </div>
-  </div>
-
   <nav class="main-nav" id="tabs">
     <button class="tab active" data-tab="protocolos">Protocolos e Spots</button>
     <button class="tab" data-tab="treino">Treino e Progressão</button>
@@ -204,9 +230,11 @@
     <button class="tab" data-tab="info">Informações Úteis</button>
   </nav>
 
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
   <main>
     <!-- 1. PROTOCOLOS E SPOTS -->
     <section id="tab-protocolos" class="layout-split">
+      <button type="button" class="mobile-sub-toggle" data-drawer="subnav-protocolos"><span>☰ Menu: Protocolos e Spots</span><span>▾</span></button>
       <aside class="sidebar" id="subnav-protocolos">
         <div class="side-title">Protocolos e Spots</div>
         <button class="side-btn active" data-sub="proto-reg">Protocolos</button>
@@ -438,6 +466,7 @@
 
     <!-- 2. TREINO E PROGRESSÃO -->
     <section id="tab-treino" class="layout-split hidden">
+      <button type="button" class="mobile-sub-toggle" data-drawer="subnav-treino"><span>☰ Menu: Treino e Progressão</span><span>▾</span></button>
       <aside class="sidebar" id="subnav-treino">
         <div class="side-title">Treino e Progressão</div>
         <button class="side-btn active" data-sub="tr-reg">Treinos</button>
@@ -528,6 +557,7 @@
 
     <!-- 3. DIETA E MACROS -->
     <section id="tab-dieta" class="layout-split hidden">
+      <button type="button" class="mobile-sub-toggle" data-drawer="subnav-dieta"><span>☰ Menu: Dieta e Macros</span><span>▾</span></button>
       <aside class="sidebar" id="subnav-dieta">
         <div class="side-title">Dieta e Macros</div>
         <button class="side-btn active" data-sub="diet-plan">Plano Alimentar</button>
@@ -642,6 +672,7 @@
 
     <!-- 4. INFORMAÇÕES ÚTEIS -->
     <section id="tab-info" class="layout-split hidden">
+      <button type="button" class="mobile-sub-toggle" data-drawer="subnav-info"><span>☰ Menu: Informações Úteis</span><span>▾</span></button>
       <aside class="sidebar" id="subnav-info">
         <div class="side-title">Informações Úteis</div>
         <button class="side-btn active" data-sub="info-stock">Estoque</button>
@@ -791,7 +822,7 @@
   <div class="toast hidden" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'bio_ops_beta_state_v091';
+    const STORAGE_KEY = 'bio_ops_beta_state_v092';
     const SPOT_GUIDES = {
       deltoide: {
         title: 'Deltóide Lateral (Ombro)',
@@ -1729,17 +1760,37 @@
       drawGoalDualChart();
     }
 
-    // PWA Install (sempre visível na página + guia para iOS/navegadores sem beforeinstallprompt)
+    // Mobile Sidebar Drawer animations
+    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+    function closeAllDrawers() {
+      document.querySelectorAll('.sidebar.open').forEach(s => s.classList.remove('open'));
+      if (sidebarBackdrop) sidebarBackdrop.classList.remove('open');
+    }
+    document.querySelectorAll('.mobile-sub-toggle').forEach(btn => {
+      btn.onclick = () => {
+        const nav = document.getElementById(btn.dataset.drawer);
+        if (!nav) return;
+        const willOpen = !nav.classList.contains('open');
+        closeAllDrawers();
+        if (willOpen) {
+          nav.classList.add('open');
+          if (sidebarBackdrop) sidebarBackdrop.classList.add('open');
+        }
+      };
+    });
+    if (sidebarBackdrop) sidebarBackdrop.onclick = closeAllDrawers;
+    document.querySelectorAll('.sidebar .side-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        if (window.innerWidth <= 820) closeAllDrawers();
+      });
+    });
+
+    // Single Install button (no redundant banner)
     let deferredPrompt = null;
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    const installBanner = document.getElementById('installBanner');
     const btnInstall = document.getElementById('btnInstall');
-    const btnBannerInstall = document.getElementById('btnBannerInstall');
 
-    if (isStandalone) {
-      if (installBanner) installBanner.classList.add('hidden');
-      if (btnInstall) btnInstall.classList.add('hidden');
-    }
+    if (isStandalone && btnInstall) btnInstall.classList.add('hidden');
 
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
@@ -1748,7 +1799,6 @@
 
     window.addEventListener('appinstalled', () => {
       deferredPrompt = null;
-      if (installBanner) installBanner.classList.add('hidden');
       if (btnInstall) btnInstall.classList.add('hidden');
       toast('Bio-Ops instalado com sucesso!');
     });
@@ -1767,11 +1817,12 @@
           </ol>`;
       } else {
         body.innerHTML = `
-          <strong>Instalação pelo navegador:</strong>
+          <strong>Como instalar neste navegador:</strong>
           <ol style="padding-left:18px;margin:8px 0 0;">
-            <li><strong>Android (Chrome/Edge):</strong> toque no menu <strong>⋮</strong> e escolha <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.</li>
-            <li><strong>PC (Chrome/Edge/Brave):</strong> clique no ícone de instalação na barra de endereços ou em <strong>Menu → Instalar Bio-Ops</strong>.</li>
-          </ol>`;
+            <li><strong>PC (Chrome / Edge / Brave):</strong> clique no ícone de instalação na barra de endereços (canto direito) ou em <strong>Menu (⋮) → Salvar e compartilhar → Instalar Bio-Ops</strong>.</li>
+            <li><strong>Android (Chrome / Edge):</strong> toque em <strong>Menu (⋮) → Instalar aplicativo</strong>.</li>
+          </ol>
+          <p class="muted" style="margin:8px 0 0;">Nota: se o navegador já tiver bloqueado o popup automático, a instalação manual acima funciona imediatamente.</p>`;
       }
       document.getElementById('installModal').classList.remove('hidden');
     }
@@ -1782,7 +1833,6 @@
         const choice = await deferredPrompt.userChoice;
         if (choice && choice.outcome === 'accepted') {
           deferredPrompt = null;
-          if (installBanner) installBanner.classList.add('hidden');
           if (btnInstall) btnInstall.classList.add('hidden');
         }
         return;
@@ -1791,8 +1841,6 @@
     }
 
     if (btnInstall) btnInstall.onclick = triggerInstall;
-    if (btnBannerInstall) btnBannerInstall.onclick = triggerInstall;
-    document.getElementById('btnDismissBanner').onclick = () => installBanner.classList.add('hidden');
     document.getElementById('btnCloseInstallModal').onclick = () => document.getElementById('installModal').classList.add('hidden');
     document.getElementById('btnCloseInstallOk').onclick = () => document.getElementById('installModal').classList.add('hidden');
 
