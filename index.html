@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BIO-OPS // Beta v0.2</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
+  <meta name="theme-color" content="#00e5ff" />
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #121826;
+      --panel-2: #182032;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #00e5ff;
+      --accent-2: #f59e0b;
+      --border: #263248;
+      --ok: #10b981;
+      --danger: #ef4444;
+      --radius: 12px;
+    }
+    body.theme-clean {
+      --bg: #f4f6f9;
+      --panel: #ffffff;
+      --panel-2: #eef2f6;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #d97706;
+      --border: #cbd5e1;
+      --ok: #059669;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      padding: 14px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.5px; }
+    .brand-icon { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, .btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
+    }
+    button.primary { background: var(--accent); color: #061018; border-color: var(--accent); }
+    .tab { padding: 8px 14px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
+    .tab.active { background: var(--accent); color: #061018; border-color: var(--accent); }
+    nav {
+      display: flex; gap: 6px; padding: 10px 18px; overflow-x: auto;
+      background: var(--bg); border-bottom: 1px solid var(--border);
+    }
+    main { max-width: 1120px; margin: 0 auto; padding: 18px; display: grid; gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px;
+    }
+    h2, h3 { margin: 0 0 10px; font-size: 16px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-top: 8px; }
+    input, select, textarea {
+      width: 100%; margin-top: 4px; padding: 9px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font-size: 14px;
+    }
+    textarea { min-height: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .kpi { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .kpi .val { font-size: 20px; font-weight: 700; color: var(--accent); margin-top: 4px; }
+    .spots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .spot { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; cursor: pointer; }
+    .spot.disabled { opacity: 0.4; text-decoration: line-through; }
+    .spot.selected { border-color: var(--accent); background: rgba(0,229,255,0.12); }
+    canvas { width: 100%; height: 240px; background: var(--panel-2); border-radius: 10px; border: 1px solid var(--border); }
+    .hidden { display: none; }
+    .toast {
+      position: fixed; bottom: 16px; right: 16px; background: var(--panel); border: 1px solid var(--accent);
+      padding: 10px 14px; border-radius: 10px; font-size: 13px; z-index: 50;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="icons/icon-192.png" alt="Bio-Ops" class="brand-icon" />
+      <span>BIO-OPS // BETA v0.2</span>
+    </div>
+    <div class="actions">
+      <button id="btnInstall" class="primary hidden">Instalar App</button>
+      <button id="btnTheme">Tema: Cyberpunk</button>
+      <button id="btnExport">Exportar JSON</button>
+      <label class="btn" style="margin:0;cursor:pointer;">
+        Importar JSON <input type="file" id="fileJson" accept=".json" class="hidden" />
+      </label>
+    </div>
+  </header>
+
+  <nav id="tabs">
+    <button class="tab active" data-tab="protocolos">Protocolos & Spots</button>
+    <button class="tab" data-tab="treino">Treino & Progressão</button>
+    <button class="tab" data-tab="dieta">Dieta & Macros</button>
+    <button class="tab" data-tab="saude">Estoque, Exames & Colaterais</button>
+    <button class="tab" data-tab="importar">Importar CSV/JSON</button>
+  </nav>
+
+  <main>
+    <section id="tab-protocolos" class="grid-2">
+      <div class="card">
+        <h2>Calculadora de Diluição & Dosagem</h2>
+        <label>Composto / Peptídeo</label>
+        <input id="compName" value="BPC-157 / Protocolo Base" />
+        <div class="grid-2">
+          <div><label>Massa total no frasco (mg)</label><input id="vialMg" type="number" step="0.1" value="5" /></div>
+          <div><label>Água bacteriostática (mL)</label><input id="waterMl" type="number" step="0.1" value="2" /></div>
+        </div>
+        <div class="grid-2">
+          <div><label>Dose desejada (mcg)</label><input id="doseMcg" type="number" step="10" value="250" /></div>
+          <div><label>Seringa (UI por mL)</label><input id="syringeUi" type="number" value="100" /></div>
+        </div>
+        <div class="kpi-row" style="margin-top:12px;">
+          <div class="kpi"><div class="muted">Conc. (mg/mL)</div><div class="val" id="outConc">2.50</div></div>
+          <div class="kpi"><div class="muted">Volume (mL)</div><div class="val" id="outMl">0.10</div></div>
+          <div class="kpi"><div class="muted">Unidades (UI)</div><div class="val" id="outUi">10</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Rodízio Anatômico de Spots</h2>
+        <p class="muted">Clique para selecionar o próximo spot. Duplo-clique para ativar/desativar.</p>
+        <div class="spots" id="spotList"></div>
+        <div style="margin-top:12px; display:flex; gap:8px;">
+          <button class="primary" id="btnLogSpot">Registrar Aplicação no Spot Selecionado</button>
+        </div>
+        <table id="spotHistory">
+          <thead><tr><th>Data</th><th>Spot</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-treino" class="grid-2 hidden">
+      <div class="card">
+        <h2>Log Diário de Carga & Repetições</h2>
+        <label>Exercício</label>
+        <select id="exSelect"></select>
+        <div class="grid-2">
+          <div><label>Data</label><input type="date" id="logDate" /></div>
+          <div><label>Carga (kg)</label><input type="number" step="0.5" id="logWeight" value="32" /></div>
+        </div>
+        <div class="grid-2">
+          <div><label>Repetições</label><input type="number" id="logReps" value="9" /></div>
+          <div><label>Séries</label><input type="number" id="logSets" value="4" /></div>
+        </div>
+        <button class="primary" style="margin-top:12px;" id="btnAddLog">Salvar Série / Log</button>
+        <button style="margin-top:12px;" id="btnCoachSummary">Copiar Resumo p/ Coach</button>
+        <table id="logTable">
+          <thead><tr><th>Data</th><th>Carga</th><th>Reps</th><th>Volume</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Gráfico de Progressão (Volume Total kg)</h2>
+        <canvas id="chartCanvas" width="600" height="240"></canvas>
+        <p class="muted" id="chartCaption" style="margin-top:8px;">Volume calculado como Carga × Reps × Séries.</p>
+      </div>
+    </section>
+
+    <section id="tab-dieta" class="card hidden">
+      <h2>Plano Alimentar & Metas Diárias</h2>
+      <div class="kpi-row" id="dietKpis"></div>
+      <table id="dietTable">
+        <thead><tr><th>Horário</th><th>Refeição</th><th>Alimento</th><th>Qtd</th><th>Kcal</th><th>P / C / G</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section id="tab-saude" class="grid-2 hidden">
+      <div class="card">
+        <h2>Estoque & Custo Estimado</h2>
+        <label>Item</label><input id="invName" placeholder="Ex.: Enantato / Whey" />
+        <div class="grid-2">
+          <div><label>Unidades restantes</label><input id="invQty" type="number" value="10" /></div>
+          <div><label>Consumo diário</label><input id="invRate" type="number" step="0.1" value="0.5" /></div>
+        </div>
+        <button class="primary" style="margin-top:10px;" id="btnAddInv">Adicionar ao Estoque</button>
+        <table id="invTable"><thead><tr><th>Item</th><th>Restante</th><th>Autonomia</th></tr></thead><tbody></tbody></table>
+      </div>
+
+      <div class="card">
+        <h2>Diário de Colaterais & Biomarcadores</h2>
+        <label>Nota / Exame / Sintoma</label>
+        <input id="healthNote" placeholder="Ex.: PA 122/78, sono 8/10, sem incômodo" />
+        <button class="primary" style="margin-top:10px;" id="btnAddHealth">Registrar</button>
+        <table id="healthTable"><thead><tr><th>Data</th><th>Registro</th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <section id="tab-importar" class="grid-2 hidden">
+      <div class="card">
+        <h2>Importar Rotina & Dieta (JSON Bundle)</h2>
+        <textarea id="bundleInput"></textarea>
+        <button class="primary" style="margin-top:10px;" id="btnApplyBundle">Aplicar Bundle</button>
+      </div>
+      <div class="card">
+        <h2>Importar Treino (CSV)</h2>
+        <textarea id="csvTrainingInput">w_upper_a,Dia A - Superiores,ex_supino_inclinado_halt,Supino Inclinado com Halteres,Peito,4,8-10</textarea>
+        <button class="primary" style="margin-top:10px;" id="btnApplyCsv">Importar CSV Treino</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'bio_ops_beta_state_v02';
+    const DEFAULT_SPOTS = ['Deltóide Esq.', 'Deltóide Dir.', 'Glúteo Esq.', 'Glúteo Dir.', 'Vasto Esq.', 'Vasto Dir.', 'Ventroglúteo Esq.', 'Ventroglúteo Dir.'];
+    const defaultState = {
+      theme: 'dark', selectedSpot: 'Deltóide Esq.', disabledSpots: [], spotLogs: [],
+      exercises: [
+        { id: 'ex_supino_inclinado_halt', name: 'Supino Inclinado com Halteres' },
+        { id: 'ex_remada_curvada', name: 'Remada Curvada na Barra' },
+        { id: 'ex_elevacao_lateral', name: 'Elevação Lateral com Halteres' }
+      ],
+      workoutLogs: [
+        { id: 'ex_supino_inclinado_halt', date: '2026-12-20', weight: 28, reps: 10, sets: 4 },
+        { id: 'ex_supino_inclinado_halt', date: '2026-12-24', weight: 30, reps: 9, sets: 4 },
+        { id: 'ex_supino_inclinado_halt', date: '2026-12-29', weight: 32, reps: 9, sets: 4 }
+      ],
+      diet: {
+        targets: { kcal: 2100, protein_g: 190, carbs_g: 190, fat_g: 65 },
+        meals: [
+          { time: '08:00', meal: 'Refeição 1', food: 'Ovos inteiros', qty: '3 unid', kcal: 210, p: 18, c: 1.5, g: 15 },
+          { time: '12:30', meal: 'Refeição 2', food: 'Frango + Arroz', qty: '200g / 200g', kcal: 476, p: 51, c: 56, g: 3.6 }
+        ]
+      },
+      inventory: [], healthLogs: []
+    };
+    let state = loadState();
+    function loadState() {
+      try { const raw = localStorage.getItem(STORAGE_KEY); return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState); }
+      catch { return structuredClone(defaultState); }
+    }
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), 2400); }
+    function applyTheme() { document.body.classList.toggle('theme-clean', state.theme === 'clean'); document.getElementById('btnTheme').textContent = state.theme === 'clean' ? 'Tema: Clean' : 'Tema: Cyberpunk'; }
+    document.getElementById('btnTheme').onclick = () => { state.theme = state.theme === 'dark' ? 'clean' : 'dark'; saveState(); applyTheme(); renderChart(); };
+    document.querySelectorAll('#tabs .tab').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#tabs .tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.tab;
+        document.querySelectorAll('main > section').forEach(sec => sec.classList.toggle('hidden', sec.id !== 'tab-' + target));
+        if (target === 'treino') renderChart();
+      };
+    });
+    function calcDilution() {
+      const mg = parseFloat(document.getElementById('vialMg').value) || 0;
+      const ml = parseFloat(document.getElementById('waterMl').value) || 1;
+      const mcg = parseFloat(document.getElementById('doseMcg').value) || 0;
+      const ui = parseFloat(document.getElementById('syringeUi').value) || 100;
+      const conc = mg / ml; const volMl = conc > 0 ? (mcg / 1000) / conc : 0;
+      document.getElementById('outConc').textContent = conc.toFixed(2);
+      document.getElementById('outMl').textContent = volMl.toFixed(2);
+      document.getElementById('outUi').textContent = Math.round(volMl * ui);
+    }
+    ['vialMg','waterMl','doseMcg','syringeUi'].forEach(id => document.getElementById(id).addEventListener('input', calcDilution));
+    function renderSpots() {
+      const wrap = document.getElementById('spotList'); wrap.innerHTML = '';
+      DEFAULT_SPOTS.forEach(spot => {
+        const el = document.createElement('div');
+        el.className = 'spot' + (state.disabledSpots.includes(spot) ? ' disabled' : '') + (state.selectedSpot === spot ? ' selected' : '');
+        el.textContent = spot;
+        el.onclick = () => { if (state.disabledSpots.includes(spot)) return; state.selectedSpot = spot; saveState(); renderSpots(); };
+        el.ondblclick = () => { state.disabledSpots = state.disabledSpots.includes(spot) ? state.disabledSpots.filter(s => s !== spot) : [...state.disabledSpots, spot]; saveState(); renderSpots(); };
+        wrap.appendChild(el);
+      });
+      document.querySelector('#spotHistory tbody').innerHTML = state.spotLogs.slice().reverse().slice(0, 8).map(r => `<tr><td>${r.date}</td><td>${r.spot}</td></tr>`).join('');
+    }
+    document.getElementById('btnLogSpot').onclick = () => {
+      state.spotLogs.push({ date: new Date().toISOString().slice(0,10), spot: state.selectedSpot });
+      const idx = DEFAULT_SPOTS.indexOf(state.selectedSpot);
+      for (let i = 1; i <= DEFAULT_SPOTS.length; i++) { const next = DEFAULT_SPOTS[(idx + i) % DEFAULT_SPOTS.length]; if (!state.disabledSpots.includes(next)) { state.selectedSpot = next; break; } }
+      saveState(); renderSpots(); toast('Aplicação registrada.');
+    };
+    document.getElementById('logDate').value = new Date().toISOString().slice(0,10);
+    function renderExercises() { document.getElementById('exSelect').innerHTML = state.exercises.map(e => `<option value="${e.id}">${e.name}</option>`).join(''); renderLogs(); }
+    function renderLogs() {
+      const exId = document.getElementById('exSelect').value;
+      const rows = state.workoutLogs.filter(l => (l.exercise_id || l.id) === exId);
+      document.querySelector('#logTable tbody').innerHTML = rows.slice().reverse().map(r => `<tr><td>${r.date}</td><td>${r.weight} kg</td><td>${r.reps}</td><td>${(r.weight||0)*(r.reps||0)*(r.sets||1)} kg</td></tr>`).join('');
+      renderChart();
+    }
+    document.getElementById('exSelect').onchange = renderLogs;
+    document.getElementById('btnAddLog').onclick = () => {
+      const id = document.getElementById('exSelect').value;
+      state.workoutLogs.push({ id, exercise_id: id, date: document.getElementById('logDate').value || new Date().toISOString().slice(0,10), weight: parseFloat(document.getElementById('logWeight').value) || 0, reps: parseInt(document.getElementById('logReps').value, 10) || 0, sets: parseInt(document.getElementById('logSets').value, 10) || 1 });
+      saveState(); renderLogs(); toast('Log salvo.');
+    };
+    document.getElementById('btnCoachSummary').onclick = () => {
+      const exId = document.getElementById('exSelect').value;
+      const exName = state.exercises.find(e => e.id === exId)?.name || exId;
+      const rows = state.workoutLogs.filter(l => (l.exercise_id || l.id) === exId).slice(-5);
+      const text = `Bio-Ops // ${exName}\n` + rows.map(r => `- ${r.date}: ${r.sets}x${r.reps} @ ${r.weight}kg`).join('\n');
+      navigator.clipboard?.writeText(text); toast('Resumo copiado.');
+    };
+    function renderChart() {
+      const canvas = document.getElementById('chartCanvas'); const ctx = canvas.getContext('2d');
+      const exId = document.getElementById('exSelect').value;
+      const pts = state.workoutLogs.filter(l => (l.exercise_id || l.id) === exId).map(l => ({ date: l.date, vol: (l.weight||0)*(l.reps||0)*(l.sets||1) }));
+      ctx.clearRect(0, 0, canvas.width, canvas.height); if (!pts.length) return;
+      const maxV = Math.max(...pts.map(p => p.vol), 1); const pad = 32, w = canvas.width - pad*2, h = canvas.height - pad*2;
+      ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#00e5ff'; ctx.lineWidth = 3; ctx.beginPath();
+      pts.forEach((p, i) => { const x = pad + (pts.length === 1 ? w/2 : (i/(pts.length-1))*w); const y = pad + h - (p.vol/maxV)*h; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+      ctx.stroke();
+      ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--text').trim() || '#fff'; ctx.font = '12px sans-serif';
+      pts.forEach((p, i) => { const x = pad + (pts.length === 1 ? w/2 : (i/(pts.length-1))*w); const y = pad + h - (p.vol/maxV)*h; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI*2); ctx.fill(); ctx.fillText(`${p.vol}kg`, x - 18, y - 8); ctx.fillText(p.date.slice(5), x - 16, canvas.height - 8); });
+    }
+    function renderDiet() {
+      const t = state.diet.targets;
+      document.getElementById('dietKpis').innerHTML = `<div class="kpi"><div class="muted">Meta Kcal</div><div class="val">${t.kcal}</div></div><div class="kpi"><div class="muted">Proteína</div><div class="val">${t.protein_g}g</div></div><div class="kpi"><div class="muted">Carbo</div><div class="val">${t.carbs_g}g</div></div><div class="kpi"><div class="muted">Gordura</div><div class="val">${t.fat_g}g</div></div>`;
+      document.querySelector('#dietTable tbody').innerHTML = state.diet.meals.map(m => `<tr><td>${m.time||'-'}</td><td>${m.meal}</td><td>${m.food}</td><td>${m.qty}</td><td>${m.kcal||0}</td><td>${m.p||0}/${m.c||0}/${m.g||0}</td></tr>`).join('');
+    }
+    document.getElementById('btnAddInv').onclick = () => { const name = document.getElementById('invName').value.trim(); if (!name) return; state.inventory.push({ name, qty: parseFloat(document.getElementById('invQty').value)||0, rate: parseFloat(document.getElementById('invRate').value)||1 }); saveState(); renderHealth(); toast('Estoque atualizado.'); };
+    document.getElementById('btnAddHealth').onclick = () => { const note = document.getElementById('healthNote').value.trim(); if (!note) return; state.healthLogs.push({ date: new Date().toISOString().slice(0,10), note }); saveState(); renderHealth(); toast('Registro salvo.'); };
+    function renderHealth() {
+      document.querySelector('#invTable tbody').innerHTML = state.inventory.map(i => `<tr><td>${i.name}</td><td>${i.qty}</td><td>${Math.round(i.qty/(i.rate||1))} dias</td></tr>`).join('');
+      document.querySelector('#healthTable tbody').innerHTML = state.healthLogs.slice().reverse().map(h => `<tr><td>${h.date}</td><td>${h.note}</td></tr>`).join('');
+    }
+    document.getElementById('btnExport').onclick = () => { const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'bio-ops-backup.json'; a.click(); };
+    document.getElementById('fileJson').onchange = (e) => { const file = e.target.files[0]; if (!file) return; file.text().then(txt => { state = { ...defaultState, ...JSON.parse(txt) }; saveState(); initAll(); toast('JSON restaurado.'); }); };
+    document.getElementById('btnApplyBundle').onclick = () => {
+      try {
+        const data = JSON.parse(document.getElementById('bundleInput').value);
+        if (data.training_plan?.workouts) { const exMap = new Map(state.exercises.map(e => [e.id, e])); data.training_plan.workouts.forEach(w => (w.exercises||[]).forEach(ex => exMap.set(ex.exercise_id, { id: ex.exercise_id, name: ex.name }))); state.exercises = Array.from(exMap.values()); }
+        if (data.diet_plan) { state.diet.targets = data.diet_plan.daily_targets || state.diet.targets; const meals = []; (data.diet_plan.meals||[]).forEach(m => (m.items||[]).forEach(it => meals.push({ time: m.time_suggested, meal: m.name, food: it.food_name, qty: `${it.qty} ${it.unit}`, kcal: it.kcal, p: it.protein_g, c: it.carbs_g, g: it.fat_g }))); if (meals.length) state.diet.meals = meals; }
+        saveState(); initAll(); toast('Bundle aplicado.');
+      } catch { toast('JSON inválido.'); }
+    };
+    document.getElementById('btnApplyCsv').onclick = () => {
+      const lines = document.getElementById('csvTrainingInput').value.trim().split(/\r?\n/);
+      const exMap = new Map(state.exercises.map(e => [e.id, e]));
+      lines.forEach(line => { const parts = line.split(/[,;]/).map(s => s.trim()); if (parts.length >= 4 && parts[0] !== 'workout_id') { const id = parts[2] || ('ex_' + parts[3].toLowerCase().replace(/[^a-z0-9]+/g, '_')); exMap.set(id, { id, name: parts[3] }); } });
+      state.exercises = Array.from(exMap.values()); saveState(); renderExercises(); toast('CSV importado.');
+    };
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; document.getElementById('btnInstall').classList.remove('hidden'); });
+    document.getElementById('btnInstall').onclick = async () => { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; document.getElementById('btnInstall').classList.add('hidden'); };
+    if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
+    function initAll() { applyTheme(); calcDilution(); renderSpots(); renderExercises(); renderDiet(); renderHealth(); }
+    initAll();
+  </script>
+</body>
+</html>
