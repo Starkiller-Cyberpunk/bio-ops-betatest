@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>BIO-OPS // Beta v0.9.7</title>
+  <title>BIO-OPS // Beta v0.9.9</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
@@ -150,6 +150,14 @@
     .map-spot.sc { fill: rgba(168,85,247,0.34); stroke: var(--accent-2); }
     .map-spot:hover, .map-spot.selected { fill: rgba(16,185,129,0.65); stroke: var(--ok); stroke-width: 2.5; }
     .spot-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+    .conj-tag {
+      display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.02em;
+      border: 1px solid rgba(0,229,255,0.4); background: rgba(0,229,255,0.12); color: var(--accent);
+    }
+    .conj-tag.alt {
+      border-color: rgba(168,85,247,0.45); background: rgba(168,85,247,0.14); color: #c084fc;
+    }
     .chart-box {
       background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
       padding: 14px; margin: 12px 0; box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
@@ -372,7 +380,7 @@
   <header>
     <div class="brand">
       <img src="icons/icon-192.png" alt="Bio-Ops" class="brand-icon" />
-      <span>BIO-OPS // BETA v0.9.7</span>
+      <span>BIO-OPS // BETA v0.9.9</span>
     </div>
     <div class="actions">
       <button id="btnOpenCloudModal" class="primary">Log-In</button>
@@ -642,91 +650,98 @@
     </section>
 
     <!-- 2. TREINO E PROGRESSÃO -->
-    <section id="tab-treino" class="layout-split hidden">
-      <button type="button" class="mobile-sub-toggle" data-drawer="subnav-treino"><span>☰ Menu: Treino e Progressão</span><span>▾</span></button>
+    <section id="sec-treino" class="section hidden">
+      <div class="layout-split">
+        <button type="button" class="mobile-sub-toggle" data-drawer="subnav-treino"><span>☰ Menu: Treino e Progressão</span><span>▾</span></button>
       <aside class="sidebar" id="subnav-treino">
-        <div class="side-title">Treino e Progressão</div>
-        <button class="side-btn active" data-sub="tr-reg">Treinos</button>
-        <button class="side-btn" data-sub="tr-prog">Progressão de Carga</button>
-      </aside>
-      <div class="content-stack">
-        <!-- (i) Treinos -->
-        <div id="sub-tr-reg" class="content-stack">
-          <div class="card">
-            <h2>1. Cadastrar Planejamento de Treino</h2>
-            <div class="grid-3">
-              <div><label>Nome do Treino</label><input id="trName" placeholder="Ex.: Upper/Lower Hipertrofia" /></div>
+          <button class="side-btn active" data-sub="train-plan">Planejamento de Treino</button>
+          <button class="side-btn" data-sub="train-prog">Progressão de Carga</button>
+        </aside>
+        <div class="content-stack">
+          <div id="sub-train-plan" class="card">
+            <div class="row-actions" style="justify-content:space-between;margin-bottom:10px;">
               <div>
-                <label>Tipo de Divisão</label>
-                <select id="trType">
-                  <option>ABC</option>
-                  <option>ABCD</option>
-                  <option>PPL</option>
-                  <option selected>Upper/Lower</option>
-                  <option>Full Body</option>
-                  <option>Personalizado</option>
-                </select>
+                <h2 style="margin:0;">Planejamento de Treino</h2>
+                <p class="muted" style="margin:2px 0 0;">Cadastre blocos de dias, exercícios, descanso, métodos avançados e reordene com segurança.</p>
               </div>
-              <div style="display:flex;align-items:end;"><button class="primary" id="btnCreateWorkout">Criar Treino</button></div>
-            </div>
-            <div class="table-wrap" style="margin-top:10px;">
-              <table id="workoutsTable">
-                <thead><tr><th>Status</th><th>Treino</th><th>Tipo</th><th>Blocos/Dias</th><th>Ações</th></tr></thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="card">
-            <h2 id="activeWorkoutHeader">2. Blocos de Dias & Exercícios (Treino Ativo)</h2>
-            <div class="grid-3">
-              <div><label>Nome do Bloco / Dia</label><input id="dayBlockName" placeholder="Ex.: Dia A - Peito/Ombro" /></div>
-              <div style="display:flex;align-items:end;"><button class="primary" id="btnAddDayBlock">Adicionar Bloco de Dia</button></div>
+              <div class="row-actions">
+                <select id="workoutSelect" style="max-width:220px;"></select>
+                <button class="primary" id="btnNewWorkout">Novo Treino</button>
+                <button id="btnCoachSummary">Copiar Resumo p/ Coach</button>
+              </div>
             </div>
 
             <div class="subcard">
-              <h4>Adicionar Exercício dentro de um Bloco de Dia</h4>
-              <div class="grid-3">
-                <div><label>Bloco de Dia</label><select id="exDaySelect"></select></div>
-                <div><label>Exercício</label><input id="exNameInput" placeholder="Ex.: Supino Inclinado Halt." /></div>
-                <div>
-                  <label>Técnica / Agrupamento</label>
-                  <select id="exBlockType">
-                    <option value="Normal">Série Simples</option>
-                    <option value="Bi-set">Bi-set</option>
-                    <option value="Tri-set">Tri-set</option>
-                    <option value="Drop-set">Drop-set</option>
-                  </select>
-                </div>
+              <h4>Adicionar Bloco de Dia</h4>
+              <div class="row-actions">
+                <input id="newDayName" placeholder="Ex.: Dia A — Peito / Tríceps" style="flex:1;min-width:220px;" />
+                <button class="primary" id="btnAddDay">Adicionar Dia</button>
+                <button id="btnToggleReorderDays">Reordenar</button>
+                <button class="ok hidden" id="btnSaveDayOrder">Salvar</button>
               </div>
-              <div class="grid-3">
-                <div><label>Séries</label><input id="exSetsInput" type="number" value="4" /></div>
-                <div><label>Repetições alvo</label><input id="exRepsInput" value="8-10" /></div>
-                <div><label>Observações de execução</label><input id="exNotesInput" placeholder="Ex.: Pegada neutra p/ ombro" /></div>
+              <div id="reorderDaysPanel" class="subcard hidden" style="margin-top:10px;">
+                <div class="muted" style="margin-bottom:6px;">Ajuste a ordem dos dias e clique em <strong>Salvar</strong> para confirmar.</div>
+                <div id="reorderDaysList"></div>
               </div>
-              <button class="primary" style="margin-top:10px;" id="btnAddExerciseToDay">Adicionar Exercício ao Dia</button>
             </div>
 
-            <div id="dayBlocksContainer" style="margin-top:12px;"></div>
-          </div>
-        </div>
+            <div class="subcard">
+              <h4>Adicionar Exercício ao Dia</h4>
+              <div class="grid-4">
+                <div><label>Dia</label><select id="exDaySelect"></select></div>
+                <div><label>Exercício</label><input id="exName" placeholder="Ex.: Supino Inclinado" /></div>
+                <div><label>Séries</label><input id="exSets" type="number" value="4" min="1" /></div>
+                <div><label>Reps</label><input id="exReps" value="8-12" /></div>
+              </div>
+              <div class="grid-3" style="margin-top:8px;">
+                <div><label>Descanso entre séries (seg)</label><input id="exRest" type="number" value="90" min="0" step="5" /></div>
+                <div>
+                  <label>Método / Técnica</label>
+                  <select id="exMethod">
+                    <option value="Normal">Normal</option>
+                    <option value="Drop-set">Drop-set</option>
+                    <option value="Rest-pause">Rest-pause</option>
+                    <option value="Bi-set">Bi-set</option>
+                    <option value="Tri-set">Tri-set</option>
+                    <option value="GVT">GVT</option>
+                    <option value="Descida 3 segs">Descida 3 segs</option>
+                    <option value="Especial">Especial</option>
+                  </select>
+                </div>
+                <div><label>Observação técnica</label><input id="exNote" placeholder="Opcional" /></div>
+              </div>
 
-        <!-- (ii) Progressão de Carga -->
-        <div id="sub-tr-prog" class="card hidden">
-          <h2>Progressão de Carga (Treino Ativo)</h2>
-          <p class="muted">O gráfico exibe exclusivamente a <strong>carga (kg)</strong> ao longo das datas. Clique em <strong>Editar</strong> em qualquer linha para corrigir erros de digitação.</p>
-          <div class="row-actions" style="margin-bottom:10px;">
-            <select id="progExSelect" style="max-width:340px;margin:0;"></select>
-            <button id="btnCoachSummary">Copiar Resumo p/ Coach</button>
+              <div id="conjugateBox" class="subcard hidden" style="margin-top:10px;border-color:var(--accent);">
+                <h4 id="conjugateTitle" style="margin:0 0 8px;">Exercícios Conjugados</h4>
+                <div id="conjugateChoiceBar" class="row-actions hidden" style="margin-bottom:8px;"></div>
+                <div class="grid-2">
+                  <div><label>Exercício conjugado 1</label><input id="exConj1" placeholder="Ex.: Crucifixo Máquina" /></div>
+                  <div id="conj2Wrap" class="hidden"><label>Exercício conjugado 2 (Tri-set)</label><input id="exConj2" placeholder="Ex.: Crossover Polia" /></div>
+                </div>
+              </div>
+
+              <div class="row-actions" style="margin-top:10px;">
+                <button class="primary" id="btnAddExercise">Adicionar Exercício</button>
+              </div>
+            </div>
+
+            <div id="workoutDaysContainer" style="margin-top:12px;"></div>
           </div>
-          <div class="chart-box">
-            <canvas id="chartCanvas"></canvas>
-          </div>
-          <div class="table-wrap">
-            <table id="progTable">
-              <thead><tr><th>Data</th><th>Dia / Bloco</th><th>Exercício</th><th>Carga (kg)</th><th>Ações</th></tr></thead>
-              <tbody></tbody>
-            </table>
+
+          <div id="sub-train-prog" class="card hidden">
+            <h2>Progressão de Carga</h2>
+            <div class="row-actions" style="margin-bottom:10px;">
+              <select id="progExerciseSelect" style="max-width:340px;"></select>
+            </div>
+            <div class="chart-box">
+              <canvas id="chartCanvas"></canvas>
+            </div>
+            <div class="table-wrap" style="margin-top:12px;">
+              <table id="progTable">
+                <thead><tr><th>Data</th><th>Carga (kg)</th><th>Reps</th><th>Ação</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -1001,6 +1016,63 @@
       <div class="row-actions" style="margin-top:14px;">
         <button class="primary" id="btnSaveEditInv" style="flex:1;">Salvar Alterações</button>
         <button id="btnCancelEditInv">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="editDayModal">
+    <div class="modal-card" style="max-width:420px;">
+      <div class="modal-head">
+        <h3 style="margin:0;">Editar Bloco de Dia</h3>
+        <button class="sm" id="btnCloseEditDayModal">✕</button>
+      </div>
+      <input type="hidden" id="editDayIndex" />
+      <label>Nome do bloco de dia</label>
+      <input id="editDayNameInput" />
+      <div class="row-actions" style="margin-top:14px;">
+        <button class="primary" id="btnSaveEditDay" style="flex:1;">Salvar</button>
+        <button id="btnCancelEditDay">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="editExModal">
+    <div class="modal-card" style="max-width:480px;">
+      <div class="modal-head">
+        <h3 style="margin:0;">Editar Exercício</h3>
+        <button class="sm" id="btnCloseEditExModal">✕</button>
+      </div>
+      <input type="hidden" id="editExDayIdx" />
+      <input type="hidden" id="editExIdx" />
+      <div class="grid-2">
+        <div><label>Exercício</label><input id="editExName" /></div>
+        <div><label>Descanso (seg)</label><input id="editExRest" type="number" min="0" step="5" /></div>
+      </div>
+      <div class="grid-3" style="margin-top:8px;">
+        <div><label>Séries</label><input id="editExSets" type="number" min="1" /></div>
+        <div><label>Reps</label><input id="editExReps" /></div>
+        <div>
+          <label>Método</label>
+          <select id="editExMethod">
+            <option value="Normal">Normal</option>
+            <option value="Drop-set">Drop-set</option>
+            <option value="Rest-pause">Rest-pause</option>
+            <option value="Bi-set">Bi-set</option>
+            <option value="Tri-set">Tri-set</option>
+            <option value="GVT">GVT</option>
+            <option value="Descida 3 segs">Descida 3 segs</option>
+            <option value="Especial">Especial</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:8px;">
+        <div><label>Conjugado 1</label><input id="editExConj1" /></div>
+        <div><label>Conjugado 2 (Tri-set)</label><input id="editExConj2" /></div>
+      </div>
+      <div style="margin-top:8px;"><label>Observação</label><input id="editExNote" /></div>
+      <div class="row-actions" style="margin-top:14px;">
+        <button class="primary" id="btnSaveEditEx" style="flex:1;">Salvar Alterações</button>
+        <button id="btnCancelEditEx">Cancelar</button>
       </div>
     </div>
   </div>
@@ -1458,48 +1530,226 @@
       active.days = active.days.filter(d => d.id !== dayId);
       saveState(); renderWorkouts(); renderProgression();
     };
-    function renderWorkouts() {
-      document.querySelector('#workoutsTable tbody').innerHTML = state.workouts.map(w => `
-        <tr>
-          <td>${w.active ? '<span class="badge active">ATIVO</span>' : '<span class="badge">Salvo</span>'}</td>
-          <td>${w.name}</td>
-          <td>${w.type}</td>
-          <td>${(w.days||[]).length} dia(s)</td>
-          <td class="row-actions">
-            ${!w.active ? `<button class="sm ok" onclick="setActiveWorkout('${w.id}')">Ativar</button>` : ''}
-            <button class="sm danger" onclick="deleteWorkout('${w.id}')">Excluir</button>
-          </td>
-        </tr>`).join('');
+    let reorderDraftDays = null;
+    let activeConjugateGroupId = null;
+
+    let conjugateModeAction = 'new'; // 'new' | 'update'
+
+    function getDayConjugateGroups(day) {
+      const groups = [];
+      const seen = new Set();
+      (day?.exercises || []).forEach(ex => {
+        if ((ex.method === 'Bi-set' || ex.method === 'Tri-set') && ex.conjugateGroup) {
+          if (!seen.has(ex.conjugateGroup)) {
+            seen.add(ex.conjugateGroup);
+            groups.push({ id: ex.conjugateGroup, method: ex.method, label: ex.conjugateLabel || ex.method });
+          }
+        }
+      });
+      return groups;
+    }
+
+    function nextConjugateLabel(day, method) {
+      const count = getDayConjugateGroups(day).filter(g => g.method === method).length;
+      return `${method} #${count + 1}`;
+    }
+
+    function syncConjugateUI(forceNew = false) {
+      const method = document.getElementById('exMethod')?.value || 'Normal';
+      const box = document.getElementById('conjugateBox');
+      const title = document.getElementById('conjugateTitle');
+      const conj2Wrap = document.getElementById('conj2Wrap');
+      const choiceBar = document.getElementById('conjugateChoiceBar');
+      const dayIdx = parseInt(document.getElementById('exDaySelect')?.value || '0', 10);
       const active = state.workouts.find(w => w.active);
-      document.getElementById('activeWorkoutHeader').textContent = active
-        ? `2. Blocos de Dias — Treino Ativo: ${active.name} (${active.type})`
-        : '2. Nenhum treino ativo';
+      const day = active?.days?.[dayIdx];
+
+      if (method !== 'Bi-set' && method !== 'Tri-set') {
+        box?.classList.add('hidden');
+        choiceBar?.classList.add('hidden');
+        activeConjugateGroupId = null;
+        conjugateModeAction = 'new';
+        return;
+      }
+
+      box?.classList.remove('hidden');
+      conj2Wrap?.classList.toggle('hidden', method !== 'Tri-set');
+
+      const sameMethodGroups = getDayConjugateGroups(day).filter(g => g.method === method);
+      if (forceNew) {
+        conjugateModeAction = 'new';
+        activeConjugateGroupId = method.toLowerCase() + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      } else if (conjugateModeAction === 'update' && sameMethodGroups.length > 0) {
+        if (!activeConjugateGroupId || !sameMethodGroups.some(g => g.id === activeConjugateGroupId)) {
+          activeConjugateGroupId = sameMethodGroups[sameMethodGroups.length - 1].id;
+        }
+      } else if (!activeConjugateGroupId) {
+        activeConjugateGroupId = sameMethodGroups.length > 0
+          ? sameMethodGroups[sameMethodGroups.length - 1].id
+          : (method.toLowerCase() + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+      }
+
+      const activeGroupObj = sameMethodGroups.find(g => g.id === activeConjugateGroupId);
+      const currentLabel = activeGroupObj?.label || nextConjugateLabel(day, method);
+      if (title) {
+        title.textContent = method === 'Tri-set'
+          ? `Tri-set (${conjugateModeAction === 'update' && activeGroupObj ? 'Alterando ' + currentLabel : 'Novo set independente'}) — 2 conjugados`
+          : `Bi-set (${conjugateModeAction === 'update' && activeGroupObj ? 'Alterando ' + currentLabel : 'Novo set independente'}) — 1 conjugado`;
+      }
+
+      if (sameMethodGroups.length > 0 && choiceBar) {
+        choiceBar.classList.remove('hidden');
+        choiceBar.innerHTML = `
+          <span class="muted">Sets existentes neste dia:</span>
+          <select id="conjExistingSelect" style="max-width:210px;">
+            ${sameMethodGroups.map(g => `<option value="${g.id}" ${g.id === activeConjugateGroupId ? 'selected' : ''}>${g.label}</option>`).join('')}
+          </select>
+          <button type="button" class="sm ${conjugateModeAction === 'update' ? 'primary' : ''}" id="btnUseExistingConj">Alterar selecionado</button>
+          <button type="button" class="sm ok" id="btnCreateNewConj">Criar novo (manter antigos)</button>
+        `;
+        document.getElementById('conjExistingSelect').onchange = (ev) => {
+          activeConjugateGroupId = ev.target.value;
+          conjugateModeAction = 'update';
+          const sample = (day.exercises || []).find(e => e.conjugateGroup === activeConjugateGroupId);
+          if (sample) {
+            document.getElementById('exConj1').value = sample.conjugates?.[0] || '';
+            document.getElementById('exConj2').value = sample.conjugates?.[1] || '';
+          }
+          syncConjugateUI(false);
+        };
+        document.getElementById('btnUseExistingConj').onclick = () => {
+          const picked = document.getElementById('conjExistingSelect')?.value || sameMethodGroups[sameMethodGroups.length - 1].id;
+          activeConjugateGroupId = picked;
+          conjugateModeAction = 'update';
+          const sample = (day.exercises || []).find(e => e.conjugateGroup === activeConjugateGroupId);
+          if (sample) {
+            document.getElementById('exConj1').value = sample.conjugates?.[0] || '';
+            document.getElementById('exConj2').value = sample.conjugates?.[1] || '';
+          }
+          syncConjugateUI(false);
+          toast('Alterando o set conjugado selecionado.');
+        };
+        document.getElementById('btnCreateNewConj').onclick = () => {
+          conjugateModeAction = 'new';
+          activeConjugateGroupId = method.toLowerCase() + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          document.getElementById('exConj1').value = '';
+          document.getElementById('exConj2').value = '';
+          syncConjugateUI(false);
+          toast('Novo set conjugado independente criado (sets anteriores preservados).');
+        };
+      } else if (choiceBar) {
+        choiceBar.classList.add('hidden');
+        conjugateModeAction = 'new';
+      }
+    }
+
+    document.getElementById('exMethod')?.addEventListener('change', () => {
+      const method = document.getElementById('exMethod').value;
+      const dayIdx = parseInt(document.getElementById('exDaySelect')?.value || '0', 10);
+      const active = state.workouts.find(w => w.active);
+      const day = active?.days?.[dayIdx];
+      if (method === 'Bi-set' || method === 'Tri-set') {
+        const existingSame = getDayConjugateGroups(day).filter(g => g.method === method);
+        if (existingSame.length > 0) {
+          const alterCurrent = confirm(`Já existe ${existingSame.length} ${method} neste dia. Deseja ALTERAR um existente (OK) ou CRIAR um novo set independente mantendo os antigos (Cancelar)?`);
+          if (alterCurrent) {
+            conjugateModeAction = 'update';
+            activeConjugateGroupId = existingSame[existingSame.length - 1].id;
+            syncConjugateUI(false);
+          } else {
+            conjugateModeAction = 'new';
+            syncConjugateUI(true);
+          }
+        } else {
+          conjugateModeAction = 'new';
+          syncConjugateUI(true);
+        }
+      } else {
+        syncConjugateUI(false);
+      }
+    });
+    document.getElementById('exDaySelect')?.addEventListener('change', () => {
+      activeConjugateGroupId = null;
+      conjugateModeAction = 'new';
+      syncConjugateUI(false);
+    });
+
+    function ensureConjugateLabels(day) {
+      const counters = {};
+      const order = [];
+      (day?.exercises || []).forEach(ex => {
+        if ((ex.method === 'Bi-set' || ex.method === 'Tri-set') && ex.conjugateGroup) {
+          if (!order.includes(ex.conjugateGroup)) {
+            order.push(ex.conjugateGroup);
+            counters[ex.method] = (counters[ex.method] || 0) + 1;
+            ex.conjugateLabel = `${ex.method} #${counters[ex.method]}`;
+          } else {
+            const first = (day.exercises || []).find(e => e.conjugateGroup === ex.conjugateGroup);
+            ex.conjugateLabel = first?.conjugateLabel || ex.method;
+          }
+        }
+      });
+    }
+
+    function renderWorkouts() {
+      const sel = document.getElementById('workoutSelect');
+      sel.innerHTML = state.workouts.map(w => `<option value="${w.id}" ${w.active ? 'selected' : ''}>${w.name}</option>`).join('');
+      sel.onchange = () => { state.workouts.forEach(w => w.active = w.id === sel.value); reorderDraftDays = null; document.getElementById('reorderDaysPanel')?.classList.add('hidden'); document.getElementById('btnSaveDayOrder')?.classList.add('hidden'); saveState(); renderWorkouts(); };
+
+      const active = state.workouts.find(w => w.active) || state.workouts[0];
+      if (!active) return;
+      (active.days || []).forEach(ensureConjugateLabels);
+
       const daySel = document.getElementById('exDaySelect');
-      daySel.innerHTML = (active?.days || []).map(d => `<option value="${d.id}">${d.name}</option>`).join('');
-      const today = new Date().toISOString().slice(0,10);
-      document.getElementById('dayBlocksContainer').innerHTML = (active?.days || []).map(d => `
+      const prevDay = daySel.value;
+      daySel.innerHTML = (active.days||[]).map((d, i) => `<option value="${i}">${d.name}</option>`).join('');
+      if (prevDay && (active.days||[])[prevDay]) daySel.value = prevDay;
+
+      const cont = document.getElementById('workoutDaysContainer');
+      cont.innerHTML = (active.days||[]).map((d, dIdx) => {
+        const groupColorMap = {};
+        let colorToggle = 0;
+        (d.exercises || []).forEach(ex => {
+          if ((ex.method === 'Bi-set' || ex.method === 'Tri-set') && ex.conjugateGroup && !groupColorMap[ex.conjugateGroup]) {
+            groupColorMap[ex.conjugateGroup] = (colorToggle++ % 2 === 1) ? 'alt' : '';
+          }
+        });
+        return `
         <div class="subcard">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
-            <h4>${d.name}</h4>
-            <button class="sm danger" onclick="deleteDayBlock('${d.id}')">Excluir Dia</button>
+          <div class="row-actions" style="justify-content:space-between;">
+            <h4 style="margin:0;">${d.name}</h4>
+            <div class="row-actions">
+              <button class="sm" onclick="openEditDay(${dIdx})">Editar Nome</button>
+              <button class="sm danger" onclick="deleteDay(${dIdx})">Remover Dia</button>
+            </div>
           </div>
-          <div class="table-wrap">
+          <div class="table-wrap" style="margin-top:8px;">
             <table>
-              <thead><tr><th>Exercício</th><th>Bloco</th><th>Séries/Reps</th><th>Obs.</th><th>Última Carga</th><th>Registrar</th></tr></thead>
+              <thead><tr><th>Exercício</th><th>Séries x Reps</th><th>Descanso</th><th>Método / Set</th><th>Conjugados</th><th>Carga Atual</th><th>Registrar Carga</th><th>Ações</th></tr></thead>
               <tbody>
-                ${(d.exercises||[]).map(ex => {
+                ${(d.exercises||[]).map((ex, eIdx) => {
                   const last = (ex.logs||[])[(ex.logs||[]).length - 1];
+                  const conjTxt = (ex.conjugates && ex.conjugates.length) ? ex.conjugates.filter(Boolean).join(' + ') : '—';
+                  const isConj = ex.method === 'Bi-set' || ex.method === 'Tri-set';
+                  const tagCls = isConj ? `conj-tag ${groupColorMap[ex.conjugateGroup] || ''}` : 'badge accent';
+                  const methodLabel = isConj ? (ex.conjugateLabel || ex.method) : (ex.method || 'Normal');
                   return `<tr>
-                    <td><strong>${ex.name}</strong></td>
-                    <td><span class="badge accent">${ex.block || 'Normal'}</span></td>
-                    <td>${ex.sets}x ${ex.reps}</td>
-                    <td class="muted">${ex.notes || '—'}</td>
-                    <td>${last ? `${last.weight} kg (${last.date})` : '—'}</td>
-                    <td style="min-width:205px;">
-                      <div style="display:flex;gap:4px;">
-                        <input id="load_${ex.id}" type="number" step="0.5" placeholder="kg" style="width:72px;margin:0;padding:5px;" />
-                        <input id="date_${ex.id}" type="date" value="${today}" style="width:120px;margin:0;padding:5px;font-size:12px;" />
-                        <button class="sm primary" onclick="addLoadLog('${d.id}','${ex.id}')">+</button>
+                    <td><strong>${ex.name}</strong>${ex.note ? `<div class="muted">${ex.note}</div>` : ''}</td>
+                    <td>${ex.sets} × ${ex.reps}</td>
+                    <td>${ex.rest ?? 90}s</td>
+                    <td><span class="${tagCls}">${methodLabel}</span></td>
+                    <td>${conjTxt}</td>
+                    <td>${last ? last.weight + ' kg' : '—'}</td>
+                    <td>
+                      <div class="row-actions">
+                        <input id="w_${dIdx}_${eIdx}" type="number" step="0.5" placeholder="kg" style="width:76px;" />
+                        <button class="sm ok" onclick="logWeight(${dIdx},${eIdx})">Salvar</button>
+                      </div>
+                    </td>
+                    <td>
+                      <div class="row-actions">
+                        <button class="sm" onclick="openEditExercise(${dIdx},${eIdx})">Editar</button>
+                        <button class="sm danger" onclick="deleteExercise(${dIdx},${eIdx})">Excluir</button>
                       </div>
                     </td>
                   </tr>`;
@@ -1507,38 +1757,181 @@
               </tbody>
             </table>
           </div>
-        </div>`).join('');
+        </div>
+      `;
+      }).join('');
+      syncConjugateUI(false);
     }
 
-    // 2(ii) Progressão de Carga (somente carga + edição)
-    window.editLoadLog = (dayId, exId, logIdx) => {
-      const active = state.workouts.find(w => w.active);
-      const ex = active?.days?.find(d => d.id === dayId)?.exercises.find(e => e.id === exId);
-      const log = ex?.logs?.[logIdx];
-      if (!log) return;
-      const newW = prompt(`Editar carga (kg) para ${ex.name} em ${log.date}:`, log.weight);
-      if (newW === null) return;
-      const parsedW = parseFloat(newW);
-      if (isNaN(parsedW) || parsedW <= 0) { toast('Valor inválido.'); return; }
-      const newD = prompt('Editar data (AAAA-MM-DD):', log.date);
-      log.weight = parsedW;
-      if (newD && /^\d{4}-\d{2}-\d{2}$/.test(newD.trim())) log.date = newD.trim();
-      ex.logs.sort((a,b) => a.date.localeCompare(b.date));
-      saveState(); renderWorkouts(); renderProgression(); toast('Entrada atualizada.');
+    document.getElementById('btnNewWorkout').onclick = () => {
+      const name = prompt('Nome do novo treino:'); if (!name) return;
+      state.workouts.forEach(w => w.active = false);
+      state.workouts.push({ id: 'w_' + Date.now(), name, type: 'Custom', active: true, days: [{ name: 'Dia A', exercises: [] }] });
+      saveState(); renderWorkouts();
     };
-    window.deleteLoadLog = (dayId, exId, logIdx) => {
+    document.getElementById('btnAddDay').onclick = () => {
+      const name = document.getElementById('newDayName').value.trim(); if (!name) return;
       const active = state.workouts.find(w => w.active);
-      const ex = active?.days?.find(d => d.id === dayId)?.exercises.find(e => e.id === exId);
-      if (!ex?.logs) return;
-      ex.logs.splice(logIdx, 1);
-      saveState(); renderWorkouts(); renderProgression();
+      active.days.push({ name, exercises: [] });
+      document.getElementById('newDayName').value = '';
+      saveState(); renderWorkouts();
     };
-    function getAllActiveExercises() {
-      const active = state.workouts.find(w => w.active);
-      const out = [];
-      (active?.days || []).forEach(d => (d.exercises || []).forEach(ex => out.push({ dayId: d.id, dayName: d.name, ex })));
-      return out;
+
+    function renderReorderDaysPanel() {
+      const panel = document.getElementById('reorderDaysPanel');
+      const list = document.getElementById('reorderDaysList');
+      if (!panel || !list || !reorderDraftDays) return;
+      panel.classList.remove('hidden');
+      list.innerHTML = reorderDraftDays.map((d, i) => `
+        <div class="row-actions" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);">
+          <span><strong>${i + 1}.</strong> ${d.name}</span>
+          <div class="row-actions">
+            <button type="button" class="sm" onclick="moveDraftDay(${i}, -1)" ${i === 0 ? 'disabled' : ''}>↑</button>
+            <button type="button" class="sm" onclick="moveDraftDay(${i}, 1)" ${i === reorderDraftDays.length - 1 ? 'disabled' : ''}>↓</button>
+          </div>
+        </div>
+      `).join('');
     }
+    window.moveDraftDay = (idx, delta) => {
+      if (!reorderDraftDays) return;
+      const target = idx + delta;
+      if (target < 0 || target >= reorderDraftDays.length) return;
+      const tmp = reorderDraftDays[idx];
+      reorderDraftDays[idx] = reorderDraftDays[target];
+      reorderDraftDays[target] = tmp;
+      renderReorderDaysPanel();
+    };
+    document.getElementById('btnToggleReorderDays').onclick = () => {
+      const active = state.workouts.find(w => w.active);
+      if (!active) return;
+      reorderDraftDays = (active.days || []).map(d => ({ ...d }));
+      document.getElementById('btnSaveDayOrder')?.classList.remove('hidden');
+      renderReorderDaysPanel();
+    };
+    document.getElementById('btnSaveDayOrder').onclick = () => {
+      const active = state.workouts.find(w => w.active);
+      if (!active || !reorderDraftDays) return;
+      active.days = reorderDraftDays;
+      reorderDraftDays = null;
+      document.getElementById('reorderDaysPanel')?.classList.add('hidden');
+      document.getElementById('btnSaveDayOrder')?.classList.add('hidden');
+      saveState();
+      renderWorkouts();
+      toast('Ordem dos dias salva!');
+    };
+
+    window.openEditDay = (dIdx) => {
+      const active = state.workouts.find(w => w.active);
+      const day = active?.days?.[dIdx];
+      if (!day) return;
+      document.getElementById('editDayIndex').value = dIdx;
+      document.getElementById('editDayNameInput').value = day.name;
+      document.getElementById('editDayModal').classList.remove('hidden');
+    };
+    const closeEditDay = () => document.getElementById('editDayModal')?.classList.add('hidden');
+    document.getElementById('btnCloseEditDayModal').onclick = closeEditDay;
+    document.getElementById('btnCancelEditDay').onclick = closeEditDay;
+    document.getElementById('btnSaveEditDay').onclick = () => {
+      const dIdx = parseInt(document.getElementById('editDayIndex').value, 10);
+      const name = document.getElementById('editDayNameInput').value.trim();
+      const active = state.workouts.find(w => w.active);
+      if (!active?.days?.[dIdx] || !name) return;
+      active.days[dIdx].name = name;
+      closeEditDay();
+      saveState();
+      renderWorkouts();
+      toast('Nome do dia atualizado.');
+    };
+
+    window.deleteDay = (dIdx) => {
+      const active = state.workouts.find(w => w.active);
+      active.days.splice(dIdx, 1); saveState(); renderWorkouts();
+    };
+
+    document.getElementById('btnAddExercise').onclick = () => {
+      const dIdx = parseInt(document.getElementById('exDaySelect').value, 10);
+      const name = document.getElementById('exName').value.trim();
+      const sets = parseInt(document.getElementById('exSets').value, 10) || 3;
+      const reps = document.getElementById('exReps').value.trim() || '10';
+      const rest = parseInt(document.getElementById('exRest').value, 10) || 0;
+      const method = document.getElementById('exMethod').value;
+      const note = document.getElementById('exNote').value.trim();
+      const c1 = document.getElementById('exConj1').value.trim();
+      const c2 = document.getElementById('exConj2').value.trim();
+      if (!name) return;
+      const conjugates = (method === 'Bi-set') ? (c1 ? [c1] : []) : (method === 'Tri-set') ? [c1, c2].filter(Boolean) : [];
+      const isConj = method === 'Bi-set' || method === 'Tri-set';
+      const conjugateGroup = isConj ? (activeConjugateGroupId || (method.toLowerCase() + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))) : null;
+      const active = state.workouts.find(w => w.active);
+      const targetDay = active.days[dIdx];
+      if (isConj && conjugateModeAction === 'update' && conjugateGroup) {
+        (targetDay.exercises || []).forEach(e => {
+          if (e.conjugateGroup === conjugateGroup) e.conjugates = conjugates.slice();
+        });
+      }
+      targetDay.exercises.push({ id: 'ex_' + Date.now(), name, sets, reps, rest, method, conjugates, conjugateGroup, note, logs: [] });
+      ensureConjugateLabels(targetDay);
+      document.getElementById('exName').value = '';
+      document.getElementById('exNote').value = '';
+      document.getElementById('exConj1').value = '';
+      document.getElementById('exConj2').value = '';
+      saveState(); renderWorkouts();
+    };
+
+    window.openEditExercise = (dIdx, eIdx) => {
+      const active = state.workouts.find(w => w.active);
+      const ex = active?.days?.[dIdx]?.exercises?.[eIdx];
+      if (!ex) return;
+      document.getElementById('editExDayIdx').value = dIdx;
+      document.getElementById('editExIdx').value = eIdx;
+      document.getElementById('editExName').value = ex.name;
+      document.getElementById('editExRest').value = ex.rest ?? 90;
+      document.getElementById('editExSets').value = ex.sets;
+      document.getElementById('editExReps').value = ex.reps;
+      document.getElementById('editExMethod').value = ex.method || 'Normal';
+      document.getElementById('editExConj1').value = ex.conjugates?.[0] || '';
+      document.getElementById('editExConj2').value = ex.conjugates?.[1] || '';
+      document.getElementById('editExNote').value = ex.note || '';
+      document.getElementById('editExModal').classList.remove('hidden');
+    };
+    const closeEditEx = () => document.getElementById('editExModal')?.classList.add('hidden');
+    document.getElementById('btnCloseEditExModal').onclick = closeEditEx;
+    document.getElementById('btnCancelEditEx').onclick = closeEditEx;
+    document.getElementById('btnSaveEditEx').onclick = () => {
+      const dIdx = parseInt(document.getElementById('editExDayIdx').value, 10);
+      const eIdx = parseInt(document.getElementById('editExIdx').value, 10);
+      const active = state.workouts.find(w => w.active);
+      const ex = active?.days?.[dIdx]?.exercises?.[eIdx];
+      if (!ex) return;
+      const method = document.getElementById('editExMethod').value;
+      const c1 = document.getElementById('editExConj1').value.trim();
+      const c2 = document.getElementById('editExConj2').value.trim();
+      ex.name = document.getElementById('editExName').value.trim() || ex.name;
+      ex.rest = parseInt(document.getElementById('editExRest').value, 10) || 0;
+      ex.sets = parseInt(document.getElementById('editExSets').value, 10) || 1;
+      ex.reps = document.getElementById('editExReps').value.trim() || ex.reps;
+      ex.method = method;
+      ex.conjugates = (method === 'Bi-set') ? (c1 ? [c1] : []) : (method === 'Tri-set') ? [c1, c2].filter(Boolean) : [];
+      ex.note = document.getElementById('editExNote').value.trim();
+      closeEditEx();
+      saveState();
+      renderWorkouts();
+      toast('Exercício atualizado.');
+    };
+
+    window.deleteExercise = (dIdx, eIdx) => {
+      const active = state.workouts.find(w => w.active);
+      active.days[dIdx].exercises.splice(eIdx, 1); saveState(); renderWorkouts();
+    };
+    window.logWeight = (dIdx, eIdx) => {
+      const val = parseFloat(document.getElementById(`w_${dIdx}_${eIdx}`).value);
+      if (isNaN(val)) return;
+      const active = state.workouts.find(w => w.active);
+      const ex = active.days[dIdx].exercises[eIdx];
+      ex.logs = ex.logs || [];
+      ex.logs.push({ date: todayISO(), weight: val, reps: ex.reps });
+      saveState(); renderWorkouts(); toast('Carga registrada!');
+    };
     function renderProgression() {
       const all = getAllActiveExercises();
       const sel = document.getElementById('progExSelect');
@@ -1778,7 +2171,7 @@
     }
 
     // 4(i) Estoque integrado a múltiplos compostos (mg/mcg)
-    const STANDARD_COMPOUNDS = ["Enantato de Testosterona", "Cipionato de Testosterona", "Propionato de Testosterona", "Durateston/Sustanon", "NPP", "Deca", "Boldenona", "DHB", "Primobolan", "Masteron Enantato", "Masteron Propionato", "Tren Ace", "Tren Enantato", "Tren Hexa", "Tri-Trembo", "Oxandrolona", "Halotestin", "Hemogenin", "Dianabol", "Proviron", "Stanozolol", "Turinabol", "GH", "Glow", "GHK-Cu", "Klow", "KPV", "Wolverine Stack", "Tirzepatida", "Retratutida", "AOD-9604", "GH-Frag", "Cagrilintida", "Cut-Stack", "Ment Ace", "Ment Enan", "Superdrol", "HCG", "Clomifeno", "Anastrozol", "Tamoxifeno", "Cabergolina"];
+    const STANDARD_COMPOUNDS = ["Anastrozol", "AOD-9604", "Boldenona", "Cabergolina", "Cagrilintida", "Cipionato de Testosterona", "Clomifeno", "Cut-Stack", "Deca", "DHB", "Dianabol", "Durateston/Sustanon", "Enantato de Testosterona", "GH", "GH-Frag", "GHK-Cu", "Glow", "Halotestin", "HCG", "Hemogenin", "Klow", "KPV", "Masteron Enantato", "Masteron Propionato", "Ment Ace", "Ment Enan", "NPP", "Oxandrolona", "Primobolan", "Propionato de Testosterona", "Proviron", "Retratutida", "Stanozolol", "Superdrol", "Tamoxifeno", "Tirzepatida", "Tren Ace", "Tren Enantato", "Tren Hexa", "Tri-Trembo", "Turinabol", "Wolverine Stack"];
 
     function populateCompoundSelect(selectId, currentValue = '') {
       const sel = document.getElementById(selectId);

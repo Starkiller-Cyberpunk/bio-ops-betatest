@@ -1,7 +1,7 @@
 {
   "name": "Bio-Ops Beta",
   "short_name": "Bio-Ops",
-  "description": "Protocol Engine, Plotter PK (mg & ng/dL), Treino, Dieta, Estoque e Meta (Beta v0.9.7)",
+  "description": "Protocol Engine, Plotter PK (mg & ng/dL), Treino Avançado, Dieta, Estoque e Meta (Beta v0.9.9)",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0b0f17",
