@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>BIO-OPS // Beta v0.9.6</title>
+  <title>BIO-OPS // Beta v0.9.7</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
@@ -372,7 +372,7 @@
   <header>
     <div class="brand">
       <img src="icons/icon-192.png" alt="Bio-Ops" class="brand-icon" />
-      <span>BIO-OPS // BETA v0.9.6</span>
+      <span>BIO-OPS // BETA v0.9.7</span>
     </div>
     <div class="actions">
       <button id="btnOpenCloudModal" class="primary">Log-In</button>
@@ -862,7 +862,7 @@
           <h2>Estoque & Autonomia (Integrado ao Protocolo Ativo)</h2>
           <p class="muted">Cruza automaticamente com todos os compostos do <strong>Protocolo Ativo</strong> (converte <code>mcg</code> para <code>mg</code> automaticamente).</p>
           <div class="grid-4">
-            <div><label>Composto</label><input id="invName" placeholder="Ex.: Enantato / Oxandrolona" /></div>
+            <div><label>Composto (Padronizado)</label><select id="invName"></select></div>
             <div>
               <label>Unidade do Estoque</label>
               <select id="invUnit">
@@ -968,6 +968,39 @@
           <button id="btnCloudPull" style="flex:1;">Baixar da Nuvem</button>
         </div>
         <button class="danger" id="btnSignOut" style="width:100%;margin-top:8px;">Sair da Conta</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="editInvModal">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-head">
+        <h3 style="margin:0;">Editar Composto no Estoque</h3>
+        <button class="sm" id="btnCloseEditInvModal">✕</button>
+      </div>
+      <input type="hidden" id="editInvId" />
+      <label>Composto (Padronizado)</label>
+      <select id="editInvName"></select>
+      <div class="grid-2" style="margin-top:8px;">
+        <div>
+          <label>Unidade</label>
+          <select id="editInvUnit">
+            <option value="ml">mL (injetável / líquido)</option>
+            <option value="cps">cps (cápsulas / comprimidos)</option>
+          </select>
+        </div>
+        <div>
+          <label id="editInvQtyLabel">Quantidade disponível</label>
+          <input id="editInvQty" type="number" step="0.1" />
+        </div>
+      </div>
+      <div style="margin-top:8px;">
+        <label id="editInvConcLabel">Concentração</label>
+        <input id="editInvConc" type="number" step="0.1" />
+      </div>
+      <div class="row-actions" style="margin-top:14px;">
+        <button class="primary" id="btnSaveEditInv" style="flex:1;">Salvar Alterações</button>
+        <button id="btnCancelEditInv">Cancelar</button>
       </div>
     </div>
   </div>
@@ -1745,6 +1778,37 @@
     }
 
     // 4(i) Estoque integrado a múltiplos compostos (mg/mcg)
+    const STANDARD_COMPOUNDS = ["Enantato de Testosterona", "Cipionato de Testosterona", "Propionato de Testosterona", "Durateston/Sustanon", "NPP", "Deca", "Boldenona", "DHB", "Primobolan", "Masteron Enantato", "Masteron Propionato", "Tren Ace", "Tren Enantato", "Tren Hexa", "Tri-Trembo", "Oxandrolona", "Halotestin", "Hemogenin", "Dianabol", "Proviron", "Stanozolol", "Turinabol", "GH", "Glow", "GHK-Cu", "Klow", "KPV", "Wolverine Stack", "Tirzepatida", "Retratutida", "AOD-9604", "GH-Frag", "Cagrilintida", "Cut-Stack", "Ment Ace", "Ment Enan", "Superdrol", "HCG", "Clomifeno", "Anastrozol", "Tamoxifeno", "Cabergolina"];
+
+    function populateCompoundSelect(selectId, currentValue = '') {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const opts = STANDARD_COMPOUNDS.slice();
+      if (currentValue && !opts.includes(currentValue)) {
+        opts.unshift(currentValue);
+      }
+      sel.innerHTML = opts.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
+      if (currentValue) sel.value = currentValue;
+    }
+
+    function syncAllCompoundSelects() {
+      const invVal = document.getElementById('invName')?.value || STANDARD_COMPOUNDS[0];
+      populateCompoundSelect('invName', invVal);
+      populateCompoundSelect('editInvName', STANDARD_COMPOUNDS[0]);
+      const compVal = document.getElementById('compName')?.value || STANDARD_COMPOUNDS[0];
+      populateCompoundSelect('compName', compVal);
+    }
+
+    function syncEditInvLabels() {
+      const isCps = (document.getElementById('editInvUnit')?.value || 'ml') === 'cps';
+      const qLbl = document.getElementById('editInvQtyLabel');
+      const cLbl = document.getElementById('editInvConcLabel');
+      if (qLbl) qLbl.textContent = isCps ? 'Quantidade disponível (cps)' : 'Volume total disponível (mL)';
+      if (cLbl) cLbl.textContent = isCps ? 'Concentração (mg/cp)' : 'Concentração (mg/mL)';
+    }
+
+    document.getElementById('editInvUnit')?.addEventListener('change', syncEditInvLabels);
+
     document.getElementById('btnAddInv').onclick = () => {
       const name = document.getElementById('invName').value.trim();
       const unit = document.getElementById('invUnit').value || 'ml';
@@ -1752,22 +1816,60 @@
       const mgPerMl = parseFloat(document.getElementById('invMgMl').value) || 0;
       if (!name || ml <= 0 || mgPerMl <= 0) { toast('Preencha composto, quantidade e concentração.'); return; }
       state.inventory.push({ id: 'inv_' + Date.now(), name, unit, ml, mgPerMl });
-      document.getElementById('invName').value = '';
       saveState(); renderInventory(); toast('Estoque atualizado.');
     };
+
+    window.openEditInv = (id) => {
+      const item = state.inventory.find(i => i.id === id);
+      if (!item) return;
+      populateCompoundSelect('editInvName', item.name);
+      document.getElementById('editInvId').value = item.id;
+      document.getElementById('editInvName').value = item.name;
+      document.getElementById('editInvUnit').value = item.unit || 'ml';
+      document.getElementById('editInvQty').value = item.ml;
+      document.getElementById('editInvConc').value = item.mgPerMl;
+      syncEditInvLabels();
+      document.getElementById('editInvModal').classList.remove('hidden');
+    };
+
+    function closeEditInvModal() {
+      document.getElementById('editInvModal')?.classList.add('hidden');
+    }
+    document.getElementById('btnCloseEditInvModal').onclick = closeEditInvModal;
+    document.getElementById('btnCancelEditInv').onclick = closeEditInvModal;
+
+    document.getElementById('btnSaveEditInv').onclick = () => {
+      const id = document.getElementById('editInvId').value;
+      const name = document.getElementById('editInvName').value.trim();
+      const unit = document.getElementById('editInvUnit').value || 'ml';
+      const ml = parseFloat(document.getElementById('editInvQty').value) || 0;
+      const mgPerMl = parseFloat(document.getElementById('editInvConc').value) || 0;
+      if (!name || ml <= 0 || mgPerMl <= 0) { toast('Preencha composto, quantidade e concentração válidos.'); return; }
+      const idx = state.inventory.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      state.inventory[idx] = { ...state.inventory[idx], name, unit, ml, mgPerMl };
+      saveState();
+      renderInventory();
+      closeEditInvModal();
+      toast('Composto do estoque atualizado.');
+    };
+
     window.deleteInv = (id) => { state.inventory = state.inventory.filter(i => i.id !== id); saveState(); renderInventory(); };
+
     function renderInventory() {
+      syncAllCompoundSelects();
       const activeProto = state.protocols.find(p => p.active);
+      const norm = (s) => (s || '').trim().toLowerCase();
       document.querySelector('#invTable tbody').innerHTML = state.inventory.map(item => {
         const unit = item.unit || 'ml';
         const concLabel = unit === 'cps' ? 'mg/cp' : 'mg/mL';
         const totalMg = item.ml * item.mgPerMl;
-        const match = (activeProto?.compounds || []).find(c =>
-          c.compound.toLowerCase().includes(item.name.toLowerCase()) || item.name.toLowerCase().includes(c.compound.toLowerCase())
-        );
+        const match = (activeProto?.compounds || []).find(c => norm(c.compound) === norm(item.name))
+          || (activeProto?.compounds || []).find(c =>
+            norm(c.compound).includes(norm(item.name)) || norm(item.name).includes(norm(c.compound))
+          );
         let demandTxt = 'Sem vínculo no protocolo ativo', autoTxt = '—';
         if (match) {
-          // Conversão explícita mcg -> mg
           const doseMg = match.unit === 'mcg' ? (match.dose / 1000) : match.dose;
           const dailyMg = (doseMg * appsPerWeek(match)) / 7;
           const days = dailyMg > 0 ? Math.floor(totalMg / dailyMg) : 0;
@@ -1780,239 +1882,15 @@
           <td>${item.ml} ${unit} × ${item.mgPerMl} ${concLabel} = <strong>${totalMg.toFixed(2)} mg</strong></td>
           <td>${demandTxt}</td>
           <td>${autoTxt}</td>
-          <td><button class="sm danger" onclick="deleteInv('${item.id}')">Excluir</button></td>
+          <td>
+            <div class="row-actions">
+              <button class="sm" onclick="openEditInv('${item.id}')">Editar</button>
+              <button class="sm danger" onclick="deleteInv('${item.id}')">Excluir</button>
+            </div>
+          </td>
         </tr>`;
       }).join('');
     }
-
-    // 4(ii) Exames, Marcadores e Colaterais
-    document.getElementById('btnAddHealth').onclick = () => {
-      const note = document.getElementById('healthNote').value.trim();
-      const fileInput = document.getElementById('healthPdf');
-      const file = fileInput.files[0];
-      if (!note && !file) { toast('Escreva uma nota ou anexe um PDF.'); return; }
-      const pushEntry = (pdfName, pdfDataUrl) => {
-        state.healthLogs.push({ date: new Date().toISOString().slice(0,10), note: note || 'Exame anexado', pdfName, pdfDataUrl });
-        document.getElementById('healthNote').value = ''; fileInput.value = '';
-        saveState(); renderHealth(); toast('Registro salvo.');
-      };
-      if (file) {
-        if (file.size > 2 * 1024 * 1024) { toast('Use PDF de até 2 MB no modo offline.'); return; }
-        const reader = new FileReader();
-        reader.onload = () => pushEntry(file.name, reader.result);
-        reader.readAsDataURL(file);
-      } else pushEntry('', '');
-    };
-    function renderHealth() {
-      document.querySelector('#healthTable tbody').innerHTML = state.healthLogs.slice().reverse().map(h =>
-        `<tr><td>${h.date}</td><td>${h.note}</td><td>${h.pdfDataUrl ? `<a href="${h.pdfDataUrl}" download="${h.pdfName}" class="badge accent" style="text-decoration:none;">Baixar ${h.pdfName}</a>` : '—'}</td></tr>`
-      ).join('');
-    }
-
-    // 4(iii) Acompanhamento de Meta
-    document.getElementById('mDate').value = new Date().toISOString().slice(0,10);
-    document.getElementById('btnSaveGoal').onclick = () => {
-      state.goal = {
-        targetWeight: parseFloat(document.getElementById('goalWeight').value) || 0,
-        targetBf: parseFloat(document.getElementById('goalBf').value) || 0,
-        targetDate: document.getElementById('goalDate').value || ''
-      };
-      saveState(); renderGoalSection(); toast('Meta corporal salva.');
-    };
-    document.getElementById('btnAddMeasurement').onclick = () => {
-      const date = document.getElementById('mDate').value || new Date().toISOString().slice(0,10);
-      const weight = parseFloat(document.getElementById('mWeight').value);
-      const bf = parseFloat(document.getElementById('mBf').value);
-      if (isNaN(weight) || isNaN(bf)) { toast('Informe peso e %BF.'); return; }
-      state.measurements.push({ date, weight, bf });
-      state.measurements.sort((a,b) => a.date.localeCompare(b.date));
-      document.getElementById('mWeight').value = ''; document.getElementById('mBf').value = '';
-      saveState(); renderGoalSection(); toast('Medição salva.');
-    };
-    window.deleteMeasurement = (idx) => { state.measurements.splice(idx, 1); saveState(); renderGoalSection(); };
-    function drawGoalDualChart() {
-      const canvas = document.getElementById('goalChartCanvas');
-      if (!canvas) return;
-      const showW = document.getElementById('chkShowWeight')?.checked ?? true;
-      const showBf = document.getElementById('chkShowBf')?.checked ?? true;
-      const { ctx, w, h } = setupHiDPI(canvas, 270);
-      ctx.clearRect(0, 0, w, h);
-      const pts = state.measurements;
-      if (!pts.length || (!showW && !showBf)) {
-        ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--muted').trim() || '#8b9bb4';
-        ctx.font = '13px Inter, system-ui, sans-serif';
-        ctx.fillText('Selecione ao menos uma curva ou adicione medições.', 24, 135);
-        return;
-      }
-      const padL = 46, padR = 46, padT = 24, padB = 34;
-      const plotW = w - padL - padR, plotH = h - padT - padB;
-      const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#00e5ff';
-      const purple = getComputedStyle(document.body).getPropertyValue('--accent-2').trim() || '#a855f7';
-      const textCol = getComputedStyle(document.body).getPropertyValue('--text').trim() || '#e6edf7';
-      const mutedCol = getComputedStyle(document.body).getPropertyValue('--muted').trim() || '#8b9bb4';
-
-      // Horizontal grid lines
-      ctx.strokeStyle = 'rgba(139,155,180,0.18)';
-      ctx.lineWidth = 1;
-      for (let g = 0; g <= 4; g++) {
-        const y = padT + (plotH * g) / 4;
-        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
-      }
-
-      const xAt = (i) => padL + (pts.length === 1 ? plotW / 2 : (i / (pts.length - 1)) * plotW);
-
-      if (showW) {
-        const ws = pts.map(p => p.weight);
-        const minW = Math.min(...ws) - 1, maxW = Math.max(...ws) + 1;
-        const spanW = Math.max(maxW - minW, 1);
-        ctx.strokeStyle = accent; ctx.lineWidth = 2.8; ctx.beginPath();
-        pts.forEach((p, i) => {
-          const x = xAt(i), y = padT + plotH - ((p.weight - minW) / spanW) * plotH;
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
-        ctx.font = '600 11px Inter, system-ui, sans-serif';
-        pts.forEach((p, i) => {
-          const x = xAt(i), y = padT + plotH - ((p.weight - minW) / spanW) * plotH;
-          ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = textCol; ctx.fillText(p.weight.toFixed(1) + 'kg', x - 18, y - 9);
-        });
-      }
-
-      if (showBf) {
-        const bfs = pts.map(p => p.bf);
-        const minB = Math.min(...bfs) - 1, maxB = Math.max(...bfs) + 1;
-        const spanB = Math.max(maxB - minB, 1);
-        ctx.strokeStyle = purple; ctx.lineWidth = 2.8; ctx.beginPath();
-        pts.forEach((p, i) => {
-          const x = xAt(i), y = padT + plotH - ((p.bf - minB) / spanB) * plotH;
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
-        ctx.font = '600 11px Inter, system-ui, sans-serif';
-        pts.forEach((p, i) => {
-          const x = xAt(i), y = padT + plotH - ((p.bf - minB) / spanB) * plotH;
-          ctx.fillStyle = purple; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = purple; ctx.fillText(p.bf.toFixed(1) + '%', x - 16, y + 16);
-        });
-      }
-
-      // X axis labels in DD/MM
-      ctx.fillStyle = mutedCol;
-      ctx.font = '11px Inter, system-ui, sans-serif';
-      pts.forEach((p, i) => {
-        ctx.fillText(fmtDDMM(p.date), xAt(i) - 15, h - 10);
-      });
-    }
-    if (document.getElementById('chkShowWeight')) document.getElementById('chkShowWeight').onchange = drawGoalDualChart;
-    if (document.getElementById('chkShowBf')) document.getElementById('chkShowBf').onchange = drawGoalDualChart;
-
-    function renderGoalSection() {
-      document.getElementById('goalWeight').value = state.goal.targetWeight;
-      document.getElementById('goalBf').value = state.goal.targetBf;
-      document.getElementById('goalDate').value = state.goal.targetDate;
-      const last = state.measurements[state.measurements.length - 1];
-      const diffW = last ? (last.weight - state.goal.targetWeight).toFixed(1) : '—';
-      const diffBf = last ? (last.bf - state.goal.targetBf).toFixed(1) : '—';
-      document.getElementById('goalKpis').innerHTML = `
-        <div class="kpi"><div class="muted">Último Peso</div><div class="val">${last ? last.weight + ' kg' : '—'}</div></div>
-        <div class="kpi"><div class="muted">Distância da Meta</div><div class="val">${diffW !== '—' ? diffW + ' kg' : '—'}</div></div>
-        <div class="kpi"><div class="muted">Último %BF</div><div class="val">${last ? last.bf + '%' : '—'}</div></div>
-        <div class="kpi"><div class="muted">Falta %BF</div><div class="val">${diffBf !== '—' ? diffBf + '%' : '—'}</div></div>`;
-      document.querySelector('#goalTable tbody').innerHTML = state.measurements.slice().reverse().map((m, rIdx) => {
-        const realIdx = state.measurements.length - 1 - rIdx;
-        return `<tr><td>${fmtDDMMYY(m.date)}</td><td>${m.weight} kg</td><td>${m.bf}%</td><td><button class="sm danger" onclick="deleteMeasurement(${realIdx})">Excluir</button></td></tr>`;
-      }).join('');
-      drawGoalDualChart();
-    }
-
-    // Mobile Sidebar Drawer animations
-    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
-    function closeAllDrawers() {
-      document.querySelectorAll('.sidebar.open').forEach(s => s.classList.remove('open'));
-      if (sidebarBackdrop) sidebarBackdrop.classList.remove('open');
-    }
-    document.querySelectorAll('.mobile-sub-toggle').forEach(btn => {
-      btn.onclick = () => {
-        const nav = document.getElementById(btn.dataset.drawer);
-        if (!nav) return;
-        const willOpen = !nav.classList.contains('open');
-        closeAllDrawers();
-        if (willOpen) {
-          nav.classList.add('open');
-          if (sidebarBackdrop) sidebarBackdrop.classList.add('open');
-        }
-      };
-    });
-    if (sidebarBackdrop) sidebarBackdrop.onclick = closeAllDrawers;
-    document.querySelectorAll('.sidebar .side-btn').forEach(b => {
-      b.addEventListener('click', () => {
-        if (window.innerWidth <= 820) closeAllDrawers();
-      });
-    });
-
-    // Single Install button (no redundant banner)
-    let deferredPrompt = null;
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    const btnInstall = document.getElementById('btnInstall');
-
-    if (isStandalone && btnInstall) btnInstall.classList.add('hidden');
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-    });
-
-    window.addEventListener('appinstalled', () => {
-      deferredPrompt = null;
-      if (btnInstall) btnInstall.classList.add('hidden');
-      toast('Bio-Ops instalado com sucesso!');
-    });
-
-    function openInstallGuide() {
-      const ua = navigator.userAgent || '';
-      const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
-      const body = document.getElementById('installModalBody');
-      if (isIOS) {
-        body.innerHTML = `
-          <strong>No iPhone / iPad (Safari):</strong>
-          <ol style="padding-left:18px;margin:8px 0 0;">
-            <li>Toque no ícone de <strong>Compartilhar</strong> (quadrado com seta para cima na barra do Safari).</li>
-            <li>Role para baixo e toque em <strong>Adicionar à Tela de Início</strong>.</li>
-            <li>Confirme o nome <strong>Bio-Ops</strong> e toque em <strong>Adicionar</strong>.</li>
-          </ol>`;
-      } else {
-        body.innerHTML = `
-          <strong>Como instalar neste navegador:</strong>
-          <ol style="padding-left:18px;margin:8px 0 0;">
-            <li><strong>PC (Chrome / Edge / Brave):</strong> clique no ícone de instalação na barra de endereços (canto direito) ou em <strong>Menu (⋮) → Salvar e compartilhar → Instalar Bio-Ops</strong>.</li>
-            <li><strong>Android (Chrome / Edge):</strong> toque em <strong>Menu (⋮) → Instalar aplicativo</strong>.</li>
-          </ol>
-          <p class="muted" style="margin:8px 0 0;">Nota: se o navegador já tiver bloqueado o popup automático, a instalação manual acima funciona imediatamente.</p>`;
-      }
-      document.getElementById('installModal').classList.remove('hidden');
-    }
-
-    async function triggerInstall() {
-      if (deferredPrompt) {
-        deferredPrompt.prompt();
-        const choice = await deferredPrompt.userChoice;
-        if (choice && choice.outcome === 'accepted') {
-          deferredPrompt = null;
-          if (btnInstall) btnInstall.classList.add('hidden');
-        }
-        return;
-      }
-      openInstallGuide();
-    }
-
-    if (btnInstall) btnInstall.onclick = triggerInstall;
-    document.getElementById('btnCloseInstallModal').onclick = () => document.getElementById('installModal').classList.add('hidden');
-    document.getElementById('btnCloseInstallOk').onclick = () => document.getElementById('installModal').classList.add('hidden');
-
-    if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
-
-
     // Date formatters: DD/MM and DD/MM/AA
     function fmtDDMM(iso) {
       if (!iso || iso.length < 10) return iso || '—';
@@ -2435,6 +2313,7 @@
     document.getElementById('btnCloudPush').onclick = () => cloudPush(false);
     document.getElementById('btnCloudPull').onclick = () => cloudPull(true);
     function initAll() {
+      syncAllCompoundSelects();
       applyTheme(); renderProtocols(); calcDilution(); renderWorkouts(); renderProgression(); renderDiet(); renderInventory(); renderHealth(); renderGoalSection();
     }
     initAll();
