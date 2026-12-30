@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>BIO-OPS // Beta v0.9.15</title>
+  <title>BIO-OPS // Beta v0.9.16</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
@@ -380,7 +380,7 @@
   <header>
     <div class="brand">
       <img src="icons/icon-192.png" alt="Bio-Ops" class="brand-icon" />
-      <span>BIO-OPS // BETA v0.9.15</span>
+      <span>BIO-OPS // BETA v0.9.16</span>
     </div>
     <div class="actions">
       <button id="btnOpenCloudModal" class="primary">Log-In</button>
@@ -1484,7 +1484,8 @@
     });
 
     // 2(i) Treinos com blocos de dias
-    document.getElementById('btnCreateWorkout').onclick = () => {
+    if (document.getElementById('btnCreateWorkout')) {
+      document.getElementById('btnCreateWorkout').onclick = () => {
       const name = document.getElementById('trName').value.trim();
       if (!name) { toast('Informe o nome do treino.'); return; }
       state.workouts.push({
@@ -1496,6 +1497,7 @@
       document.getElementById('trName').value = '';
       saveState(); renderWorkouts(); toast('Treino criado.');
     };
+    }
     window.setActiveWorkout = (id) => {
       state.workouts.forEach(w => w.active = (w.id === id));
       saveState(); renderWorkouts(); renderProgression(); toast('Treino ativo alterado.');
@@ -1504,7 +1506,8 @@
       state.workouts = state.workouts.filter(w => w.id !== id);
       saveState(); renderWorkouts(); renderProgression();
     };
-    document.getElementById('btnAddDayBlock').onclick = () => {
+    if (document.getElementById('btnAddDayBlock')) {
+      document.getElementById('btnAddDayBlock').onclick = () => {
       const active = state.workouts.find(w => w.active);
       if (!active) { toast('Ative um treino primeiro.'); return; }
       const name = document.getElementById('dayBlockName').value.trim();
@@ -1514,7 +1517,9 @@
       document.getElementById('dayBlockName').value = '';
       saveState(); renderWorkouts(); renderProgression(); toast('Bloco de dia criado.');
     };
-    document.getElementById('btnAddExerciseToDay').onclick = () => {
+    }
+    if (document.getElementById('btnAddExerciseToDay')) {
+      document.getElementById('btnAddExerciseToDay').onclick = () => {
       const active = state.workouts.find(w => w.active);
       const dayId = document.getElementById('exDaySelect').value;
       const day = active?.days?.find(d => d.id === dayId);
@@ -1533,6 +1538,7 @@
       document.getElementById('exNotesInput').value = '';
       saveState(); renderWorkouts(); renderProgression(); toast('Exercício adicionado ao bloco.');
     };
+    }
     window.addLoadLog = (dayId, exId) => {
       const active = state.workouts.find(w => w.active);
       const ex = active?.days?.find(d => d.id === dayId)?.exercises.find(e => e.id === exId);
@@ -2807,7 +2813,7 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=0.9.15').then(reg => reg.update().catch(() => {})).catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=0.9.16').then(reg => reg.update().catch(() => {})).catch(() => {});
       });
     }
 
