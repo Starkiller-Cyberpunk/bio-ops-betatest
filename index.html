@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>BIO-OPS // Beta v0.9.14</title>
+  <title>BIO-OPS // Beta v0.9.15</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
@@ -380,7 +380,7 @@
   <header>
     <div class="brand">
       <img src="icons/icon-192.png" alt="Bio-Ops" class="brand-icon" />
-      <span>BIO-OPS // BETA v0.9.14</span>
+      <span>BIO-OPS // BETA v0.9.15</span>
     </div>
     <div class="actions">
       <button id="btnOpenCloudModal" class="primary">Log-In</button>
@@ -959,6 +959,7 @@
         <button class="sm" id="btnCloseCloudModal">✕</button>
       </div>
       <p class="muted" style="margin:0 0 12px;">Entre ou crie sua conta para sincronizar protocolos, treinos, dieta e metas entre PC e celular.</p>
+      <div id="authStatusMsg" class="subcard hidden" style="margin:0 0 10px;padding:8px 10px;font-size:12px;border-color:var(--accent);"></div>
 
       <div id="authLoggedOutBox" class="subcard" style="margin-top:0;">
         <h4 style="margin-bottom:6px;">Acesso com E-mail e Senha</h4>
@@ -2556,6 +2557,17 @@
     function saveCloudMeta(meta) {
       localStorage.setItem(SB_META_KEY, JSON.stringify({ ...loadCloudMeta(), ...meta }));
     }
+
+    function setAuthStatus(msg, isError = false) {
+      const el = document.getElementById('authStatusMsg');
+      if (!el) return;
+      if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
+      el.classList.remove('hidden');
+      el.style.borderColor = isError ? '#ef4444' : 'var(--accent)';
+      el.style.color = isError ? '#fca5a5' : 'var(--text)';
+      el.textContent = msg;
+    }
+
     function updateAuthUI() {
       const btn = document.getElementById('btnOpenCloudModal');
       const outBox = document.getElementById('authLoggedOutBox');
@@ -2692,51 +2704,66 @@
     document.getElementById('btnOpenCloudModal').onclick = () => document.getElementById('cloudModal').classList.remove('hidden');
     document.getElementById('btnCloseCloudModal').onclick = () => document.getElementById('cloudModal').classList.add('hidden');
     document.getElementById('btnEmailSignIn').onclick = async () => {
+      setAuthStatus('Conectando...', false);
       if (!sbClient) {
         if (typeof initSupabase === 'function') await initSupabase();
-        if (!sbClient) { toast('Falha ao carregar o SDK do Supabase. Verifique a conexão.'); return; }
+        if (!sbClient) {
+          const msg = 'Falha ao carregar o SDK do Supabase. Verifique VPN/bloqueadores ou conexão.';
+          setAuthStatus(msg, true); toast(msg); return;
+        }
       }
       const email = document.getElementById('authEmail').value.trim();
       const password = document.getElementById('authPassword').value;
-      if (!email || !password) { toast('Preencha e-mail e senha.'); return; }
+      if (!email || !password) { setAuthStatus('Preencha e-mail e senha.', true); toast('Preencha e-mail e senha.'); return; }
       const { error } = await sbClient.auth.signInWithPassword({ email, password });
-      if (error) { toast('Erro ao entrar: ' + error.message); return; }
+      if (error) { setAuthStatus('Erro ao entrar: ' + error.message, true); toast('Erro ao entrar: ' + error.message); return; }
+      setAuthStatus('');
       document.getElementById('cloudModal').classList.add('hidden');
       toast('Login realizado!');
     };
     document.getElementById('btnEmailSignUp').onclick = async () => {
+      setAuthStatus('Criando conta...', false);
       if (!sbClient) {
         if (typeof initSupabase === 'function') await initSupabase();
-        if (!sbClient) { toast('Falha ao carregar o SDK do Supabase. Verifique a conexão.'); return; }
+        if (!sbClient) {
+          const msg = 'Falha ao carregar o SDK do Supabase. Verifique VPN/bloqueadores ou conexão.';
+          setAuthStatus(msg, true); toast(msg); return;
+        }
       }
       const username = document.getElementById('authUsername').value.trim();
       const email = document.getElementById('authEmail').value.trim();
       const password = document.getElementById('authPassword').value;
-      if (!email || password.length < 6) { toast('Use e-mail válido e senha com 6+ caracteres.'); return; }
+      if (!email || password.length < 6) { setAuthStatus('Use e-mail válido e senha com 6+ caracteres.', true); toast('Use e-mail válido e senha com 6+ caracteres.'); return; }
       const { data, error } = await sbClient.auth.signUp({
         email,
         password,
         options: { data: { username: username || email.split('@')[0] } }
       });
-      if (error) { toast('Erro ao criar conta: ' + error.message); return; }
+      if (error) { setAuthStatus('Erro ao criar conta: ' + error.message, true); toast('Erro ao criar conta: ' + error.message); return; }
       if (data?.session) {
+        setAuthStatus('');
         document.getElementById('cloudModal').classList.add('hidden');
         toast('Conta criada e conectada!');
       } else {
+        setAuthStatus('Conta criada! Verifique seu e-mail para confirmar.', false);
         toast('Conta criada! Verifique seu e-mail para confirmar.');
       }
     };
     document.getElementById('btnGoogleLogin').onclick = async () => {
+      setAuthStatus('Redirecionando para o Google...', false);
       if (!sbClient) {
         if (typeof initSupabase === 'function') await initSupabase();
-        if (!sbClient) { toast('Falha ao carregar o SDK do Supabase. Verifique a conexão.'); return; }
+        if (!sbClient) {
+          const msg = 'Falha ao carregar o SDK do Supabase. Verifique VPN/bloqueadores ou conexão.';
+          setAuthStatus(msg, true); toast(msg); return;
+        }
       }
       const redirectTo = window.location.origin + window.location.pathname;
       const { error } = await sbClient.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo }
       });
-      if (error) toast('Erro no login Google: ' + error.message);
+      if (error) { setAuthStatus('Erro no login Google: ' + error.message, true); toast('Erro no login Google: ' + error.message); }
     };
     document.getElementById('btnSignOut').onclick = async () => {
       if (!sbClient) return;
@@ -2780,7 +2807,7 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=0.9.14').then(reg => reg.update().catch(() => {})).catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=0.9.15').then(reg => reg.update().catch(() => {})).catch(() => {});
       });
     }
 
