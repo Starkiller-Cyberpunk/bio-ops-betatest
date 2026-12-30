@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BIO-OPS // Beta v0.2</title>
+  <title>BIO-OPS // Beta v0.3</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
@@ -16,9 +16,10 @@
       --text: #e6edf7;
       --muted: #8b9bb4;
       --accent: #00e5ff;
-      --accent-2: #f59e0b;
+      --accent-2: #a855f7;
       --border: #263248;
       --ok: #10b981;
+      --warn: #f59e0b;
       --danger: #ef4444;
       --radius: 12px;
     }
@@ -29,9 +30,10 @@
       --text: #0f172a;
       --muted: #475569;
       --accent: #0284c7;
-      --accent-2: #d97706;
+      --accent-2: #7c3aed;
       --border: #cbd5e1;
       --ok: #059669;
+      --warn: #d97706;
       --danger: #dc2626;
     }
     * { box-sizing: border-box; }
@@ -43,53 +45,97 @@
       min-height: 100vh;
     }
     header {
-      position: sticky; top: 0; z-index: 20;
+      position: sticky; top: 0; z-index: 30;
       display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
-      padding: 14px 18px;
+      padding: 12px 18px;
       background: var(--panel);
       border-bottom: 1px solid var(--border);
     }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.5px; }
-    .brand-icon { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
+    .brand-icon { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; }
     button, .btn {
       background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
       padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
+      transition: 0.15s ease;
     }
+    button:hover, .btn:hover { border-color: var(--accent); }
     button.primary { background: var(--accent); color: #061018; border-color: var(--accent); }
-    .tab { padding: 8px 14px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
-    .tab.active { background: var(--accent); color: #061018; border-color: var(--accent); }
-    nav {
+    button.ok { background: var(--ok); color: #061018; border-color: var(--ok); }
+    button.danger { border-color: var(--danger); color: var(--danger); background: transparent; }
+    button.sm { padding: 5px 9px; font-size: 12px; }
+    nav.main-nav {
       display: flex; gap: 6px; padding: 10px 18px; overflow-x: auto;
       background: var(--bg); border-bottom: 1px solid var(--border);
     }
-    main { max-width: 1120px; margin: 0 auto; padding: 18px; display: grid; gap: 16px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .tab { padding: 8px 14px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
+    .tab.active { background: var(--accent); color: #061018; border-color: var(--accent); }
+    main { max-width: 1260px; margin: 0 auto; padding: 18px; }
+    .layout-split {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .layout-split { grid-template-columns: 1fr; }
+    }
+    .sidebar {
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px; display: flex; flex-direction: column; gap: 6px;
+      position: sticky; top: 72px;
+    }
+    .side-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); padding: 4px 8px; }
+    .side-btn {
+      text-align: left; padding: 10px 12px; border-radius: 8px; border: 1px solid transparent;
+      background: transparent; color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .side-btn.active {
+      background: var(--panel-2); border-color: var(--accent); color: var(--accent);
+    }
+    .content-stack { display: grid; gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
     .card {
       background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px;
     }
     h2, h3 { margin: 0 0 10px; font-size: 16px; }
     .muted { color: var(--muted); font-size: 13px; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--muted);
+    }
+    .badge.active { border-color: var(--ok); color: var(--ok); background: rgba(16,185,129,0.12); }
+    .badge.accent { border-color: var(--accent); color: var(--accent); background: rgba(0,229,255,0.1); }
+    .badge.warn { border-color: var(--warn); color: var(--warn); background: rgba(245,158,11,0.1); }
     label { display: block; font-size: 12px; color: var(--muted); margin-top: 8px; }
     input, select, textarea {
       width: 100%; margin-top: 4px; padding: 9px 10px; border-radius: 8px;
       border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font-size: 14px;
     }
-    textarea { min-height: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    textarea { min-height: 110px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
-    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
     .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
     .kpi { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
     .kpi .val { font-size: 20px; font-weight: 700; color: var(--accent); margin-top: 4px; }
-    .spots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-    .spot { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 12px; cursor: pointer; }
-    .spot.disabled { opacity: 0.4; text-decoration: line-through; }
-    .spot.selected { border-color: var(--accent); background: rgba(0,229,255,0.12); }
+    .days-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .day-chip {
+      display: flex; align-items: center; gap: 6px; background: var(--panel-2); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer;
+    }
+    .day-chip input { width: auto; margin: 0; }
+    .spot-map-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: start; }
+    .svg-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
+    .map-spot { cursor: pointer; fill: rgba(0,229,255,0.28); stroke: var(--accent); stroke-width: 2; transition: 0.15s; }
+    .map-spot:hover, .map-spot.selected { fill: rgba(168,85,247,0.55); stroke: var(--accent-2); }
     canvas { width: 100%; height: 240px; background: var(--panel-2); border-radius: 10px; border: 1px solid var(--border); }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
+    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     .toast {
       position: fixed; bottom: 16px; right: 16px; background: var(--panel); border: 1px solid var(--accent);
-      padding: 10px 14px; border-radius: 10px; font-size: 13px; z-index: 50;
+      padding: 10px 14px; border-radius: 10px; font-size: 13px; z-index: 60; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
     }
   </style>
 </head>
@@ -97,7 +143,7 @@
   <header>
     <div class="brand">
       <img src="icons/icon-192.png" alt="Bio-Ops" class="brand-icon" />
-      <span>BIO-OPS // BETA v0.2</span>
+      <span>BIO-OPS // BETA v0.3</span>
     </div>
     <div class="actions">
       <button id="btnInstall" class="primary hidden">Instalar App</button>
@@ -109,116 +155,341 @@
     </div>
   </header>
 
-  <nav id="tabs">
-    <button class="tab active" data-tab="protocolos">Protocolos & Spots</button>
-    <button class="tab" data-tab="treino">Treino & Progressão</button>
-    <button class="tab" data-tab="dieta">Dieta & Macros</button>
-    <button class="tab" data-tab="saude">Estoque, Exames & Colaterais</button>
+  <nav class="main-nav" id="tabs">
+    <button class="tab active" data-tab="protocolos">Protocolos e Spots</button>
+    <button class="tab" data-tab="treino">Treino e Progressão</button>
+    <button class="tab" data-tab="dieta">Dieta e Macros</button>
+    <button class="tab" data-tab="info">Informações Úteis</button>
     <button class="tab" data-tab="importar">Importar CSV/JSON</button>
   </nav>
 
   <main>
-    <section id="tab-protocolos" class="grid-2">
-      <div class="card">
-        <h2>Calculadora de Diluição & Dosagem</h2>
-        <label>Composto / Peptídeo</label>
-        <input id="compName" value="BPC-157 / Protocolo Base" />
-        <div class="grid-2">
-          <div><label>Massa total no frasco (mg)</label><input id="vialMg" type="number" step="0.1" value="5" /></div>
-          <div><label>Água bacteriostática (mL)</label><input id="waterMl" type="number" step="0.1" value="2" /></div>
-        </div>
-        <div class="grid-2">
-          <div><label>Dose desejada (mcg)</label><input id="doseMcg" type="number" step="10" value="250" /></div>
-          <div><label>Seringa (UI por mL)</label><input id="syringeUi" type="number" value="100" /></div>
-        </div>
-        <div class="kpi-row" style="margin-top:12px;">
-          <div class="kpi"><div class="muted">Conc. (mg/mL)</div><div class="val" id="outConc">2.50</div></div>
-          <div class="kpi"><div class="muted">Volume (mL)</div><div class="val" id="outMl">0.10</div></div>
-          <div class="kpi"><div class="muted">Unidades (UI)</div><div class="val" id="outUi">10</div></div>
-        </div>
-      </div>
+    <!-- 1. PROTOCOLOS E SPOTS -->
+    <section id="tab-protocolos" class="layout-split">
+      <aside class="sidebar" id="subnav-protocolos">
+        <div class="side-title">Protocolos e Spots</div>
+        <button class="side-btn active" data-sub="proto-reg">Protocolos</button>
+        <button class="side-btn" data-sub="proto-calc">Calculadora de Diluição</button>
+        <button class="side-btn" data-sub="proto-map">Mapa de Aplicação</button>
+      </aside>
+      <div class="content-stack">
+        <!-- (i) Protocolos -->
+        <div id="sub-proto-reg" class="content-stack">
+          <div class="card">
+            <h2>Cadastrar / Planejar Protocolo</h2>
+            <p class="muted">Salve protocolos como histórico ou planejamento e marque um como <strong>Protocolo Ativo</strong> para alimentar alertas de dias de aplicação e o cálculo de autonomia no Estoque.</p>
+            <div class="grid-2">
+              <div><label>Nome do Protocolo</label><input id="protoName" placeholder="Ex.: Ciclo Recomposição Q1" /></div>
+              <div><label>Composto</label><input id="protoCompound" placeholder="Ex.: Enantato de Testosterona" /></div>
+            </div>
+            <div class="grid-3">
+              <div><label>Dosagem por aplicação (mg)</label><input id="protoDoseMg" type="number" step="0.5" value="125" /></div>
+              <div>
+                <label>Frequência de aplicação</label>
+                <select id="protoFreq">
+                  <option value="tsd">TSD (Todo Santo Dia)</option>
+                  <option value="dsdn">DSDN (Dia Sim, Dia Não)</option>
+                  <option value="seg_qua_sex" selected>Seg / Qua / Sex</option>
+                  <option value="personalizado">Personalizado</option>
+                </select>
+              </div>
+              <div><label>Duração de uso (semanas)</label><input id="protoWeeks" type="number" value="8" /></div>
+            </div>
+            <div id="customDaysWrap" class="hidden" style="margin-top:8px;">
+              <label>Selecione os dias da semana</label>
+              <div class="days-grid" id="customDaysGrid">
+                <label class="day-chip"><input type="checkbox" value="Seg" /> Seg</label>
+                <label class="day-chip"><input type="checkbox" value="Ter" /> Ter</label>
+                <label class="day-chip"><input type="checkbox" value="Qua" /> Qua</label>
+                <label class="day-chip"><input type="checkbox" value="Qui" /> Qui</label>
+                <label class="day-chip"><input type="checkbox" value="Sex" /> Sex</label>
+                <label class="day-chip"><input type="checkbox" value="Sáb" /> Sáb</label>
+                <label class="day-chip"><input type="checkbox" value="Dom" /> Dom</label>
+              </div>
+            </div>
+            <div class="row-actions" style="margin-top:12px;">
+              <button class="primary" id="btnAddProtocol">Adicionar Protocolo</button>
+            </div>
+          </div>
 
-      <div class="card">
-        <h2>Rodízio Anatômico de Spots</h2>
-        <p class="muted">Clique para selecionar o próximo spot. Duplo-clique para ativar/desativar.</p>
-        <div class="spots" id="spotList"></div>
-        <div style="margin-top:12px; display:flex; gap:8px;">
-          <button class="primary" id="btnLogSpot">Registrar Aplicação no Spot Selecionado</button>
+          <div class="card">
+            <h2>Protocolos Salvos & Ativo</h2>
+            <div id="protoActiveBanner" class="muted" style="margin-bottom:8px;"></div>
+            <div class="table-wrap">
+              <table id="protoTable">
+                <thead>
+                  <tr><th>Status</th><th>Protocolo</th><th>Composto</th><th>Dose</th><th>Frequência</th><th>Duração</th><th>Ações</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
         </div>
-        <table id="spotHistory">
-          <thead><tr><th>Data</th><th>Spot</th></tr></thead>
-          <tbody></tbody>
-        </table>
+
+        <!-- (ii) Calculadora de Diluição -->
+        <div id="sub-proto-calc" class="card hidden">
+          <h2>Calculadora de Diluição e Dosagem</h2>
+          <label>Composto / Peptídeo</label>
+          <input id="compName" value="BPC-157 / Peptídeo" />
+          <div class="grid-2">
+            <div><label>Massa total no frasco (mg)</label><input id="vialMg" type="number" step="0.1" value="5" /></div>
+            <div><label>Água bacteriostática (mL)</label><input id="waterMl" type="number" step="0.1" value="2" /></div>
+          </div>
+          <div class="grid-2">
+            <div><label>Dose desejada (mcg)</label><input id="doseMcg" type="number" step="10" value="250" /></div>
+            <div><label>Seringa (UI por mL)</label><input id="syringeUi" type="number" value="100" /></div>
+          </div>
+          <div class="kpi-row" style="margin-top:14px;">
+            <div class="kpi"><div class="muted">Concentração (mg/mL)</div><div class="val" id="outConc">2.50</div></div>
+            <div class="kpi"><div class="muted">Volume (mL)</div><div class="val" id="outMl">0.10</div></div>
+            <div class="kpi"><div class="muted">Unidades (UI)</div><div class="val" id="outUi">10</div></div>
+          </div>
+        </div>
+
+        <!-- (iii) Mapa de Aplicação -->
+        <div id="sub-proto-map" class="card hidden">
+          <h2>Mapa Visual de Locais de Aplicação</h2>
+          <p class="muted">Clique em qualquer região no mapa anatômico para abrir o guia passo a passo de localização do músculo.</p>
+          <div class="spot-map-grid">
+            <div class="svg-box">
+              <div class="muted" style="margin-bottom:6px;">Vista Frontal</div>
+              <svg viewBox="0 0 200 320" width="180" height="290">
+                <circle cx="100" cy="36" r="22" fill="none" stroke="currentColor" opacity="0.35"/>
+                <rect x="65" y="64" width="70" height="106" rx="14" fill="none" stroke="currentColor" opacity="0.35"/>
+                <rect x="70" y="176" width="26" height="118" rx="10" fill="none" stroke="currentColor" opacity="0.35"/>
+                <rect x="104" y="176" width="26" height="118" rx="10" fill="none" stroke="currentColor" opacity="0.35"/>
+                <circle class="map-spot" data-spot="deltoide" cx="55" cy="84" r="13"/>
+                <circle class="map-spot" data-spot="deltoide" cx="145" cy="84" r="13"/>
+                <circle class="map-spot" data-spot="abdomen" cx="88" cy="134" r="10"/>
+                <circle class="map-spot" data-spot="abdomen" cx="112" cy="134" r="10"/>
+                <circle class="map-spot" data-spot="ventrogluteo" cx="68" cy="166" r="10"/>
+                <circle class="map-spot" data-spot="ventrogluteo" cx="132" cy="166" r="10"/>
+                <ellipse class="map-spot" data-spot="vasto_lateral" cx="76" cy="230" rx="8" ry="22"/>
+                <ellipse class="map-spot" data-spot="vasto_lateral" cx="124" cy="230" rx="8" ry="22"/>
+              </svg>
+            </div>
+            <div class="svg-box">
+              <div class="muted" style="margin-bottom:6px;">Vista Posterior</div>
+              <svg viewBox="0 0 200 320" width="180" height="290">
+                <circle cx="100" cy="36" r="22" fill="none" stroke="currentColor" opacity="0.35"/>
+                <rect x="65" y="64" width="70" height="106" rx="14" fill="none" stroke="currentColor" opacity="0.35"/>
+                <rect x="70" y="176" width="26" height="118" rx="10" fill="none" stroke="currentColor" opacity="0.35"/>
+                <rect x="104" y="176" width="26" height="118" rx="10" fill="none" stroke="currentColor" opacity="0.35"/>
+                <circle class="map-spot" data-spot="deltoide" cx="55" cy="84" r="13"/>
+                <circle class="map-spot" data-spot="deltoide" cx="145" cy="84" r="13"/>
+                <circle class="map-spot" data-spot="dorsogluteo" cx="84" cy="162" r="13"/>
+                <circle class="map-spot" data-spot="dorsogluteo" cx="116" cy="162" r="13"/>
+              </svg>
+            </div>
+            <div class="card" style="background:var(--panel-2);">
+              <h3 id="spotGuideTitle">Selecione um local no mapa</h3>
+              <p class="muted" id="spotGuideRoute">Via recomendada: —</p>
+              <ol id="spotGuideSteps" style="padding-left:18px; font-size:13px; line-height:1.55;"></ol>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section id="tab-treino" class="grid-2 hidden">
-      <div class="card">
-        <h2>Log Diário de Carga & Repetições</h2>
-        <label>Exercício</label>
-        <select id="exSelect"></select>
-        <div class="grid-2">
-          <div><label>Data</label><input type="date" id="logDate" /></div>
-          <div><label>Carga (kg)</label><input type="number" step="0.5" id="logWeight" value="32" /></div>
-        </div>
-        <div class="grid-2">
-          <div><label>Repetições</label><input type="number" id="logReps" value="9" /></div>
-          <div><label>Séries</label><input type="number" id="logSets" value="4" /></div>
-        </div>
-        <button class="primary" style="margin-top:12px;" id="btnAddLog">Salvar Série / Log</button>
-        <button style="margin-top:12px;" id="btnCoachSummary">Copiar Resumo p/ Coach</button>
-        <table id="logTable">
-          <thead><tr><th>Data</th><th>Carga</th><th>Reps</th><th>Volume</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
+    <!-- 2. TREINO E PROGRESSÃO -->
+    <section id="tab-treino" class="layout-split hidden">
+      <aside class="sidebar" id="subnav-treino">
+        <div class="side-title">Treino e Progressão</div>
+        <button class="side-btn active" data-sub="tr-reg">Treinos</button>
+        <button class="side-btn" data-sub="tr-prog">Progressão de Carga</button>
+      </aside>
+      <div class="content-stack">
+        <!-- (i) Treinos -->
+        <div id="sub-tr-reg" class="content-stack">
+          <div class="card">
+            <h2>Cadastrar Novo Treino</h2>
+            <div class="grid-2">
+              <div><label>Nome do Treino</label><input id="trName" placeholder="Ex.: Upper/Lower Hipertrofia" /></div>
+              <div>
+                <label>Tipo de Treino</label>
+                <select id="trType">
+                  <option>ABC</option>
+                  <option>ABCD</option>
+                  <option>PPL</option>
+                  <option selected>Upper/Lower</option>
+                  <option>Full Body</option>
+                  <option>Personalizado</option>
+                </select>
+              </div>
+            </div>
+            <button class="primary" style="margin-top:10px;" id="btnCreateWorkout">Criar Treino</button>
+          </div>
 
-      <div class="card">
-        <h2>Gráfico de Progressão (Volume Total kg)</h2>
-        <canvas id="chartCanvas" width="600" height="240"></canvas>
-        <p class="muted" id="chartCaption" style="margin-top:8px;">Volume calculado como Carga × Reps × Séries.</p>
+          <div class="card">
+            <h2>Treinos Salvos</h2>
+            <div class="table-wrap">
+              <table id="workoutsTable">
+                <thead><tr><th>Status</th><th>Treino</th><th>Tipo</th><th>Exercícios</th><th>Ações</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 id="activeWorkoutHeader">Treino Ativo — Adicionar Exercícios & Cargas</h2>
+            <div class="grid-3">
+              <div><label>Exercício</label><input id="exNameInput" placeholder="Ex.: Supino Inclinado Halt." /></div>
+              <div>
+                <label>Bloco / Técnica</label>
+                <select id="exBlockType">
+                  <option value="Normal">Série Simples</option>
+                  <option value="Bi-set">Bi-set</option>
+                  <option value="Tri-set">Tri-set</option>
+                  <option value="Drop-set">Drop-set</option>
+                </select>
+              </div>
+              <div><label>Séries</label><input id="exSetsInput" type="number" value="4" /></div>
+            </div>
+            <div class="grid-3">
+              <div><label>Repetições alvo</label><input id="exRepsInput" value="8-10" /></div>
+              <div><label>Observações de execução</label><input id="exNotesInput" placeholder="Ex.: Pegada neutra p/ ombro" /></div>
+              <div style="display:flex;align-items:end;"><button class="primary" id="btnAddExerciseToActive">Adicionar ao Treino Ativo</button></div>
+            </div>
+
+            <div class="table-wrap" style="margin-top:12px;">
+              <table id="activeExercisesTable">
+                <thead><tr><th>Exercício</th><th>Bloco</th><th>Séries/Reps</th><th>Observação</th><th>Última Carga</th><th>Registrar Carga</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- (ii) Progressão de Carga -->
+        <div id="sub-tr-prog" class="card hidden">
+          <h2>Progressão de Carga (Treino Ativo)</h2>
+          <p class="muted">Resgata automaticamente todos os exercícios do treino ativo com cargas e datas registradas.</p>
+          <div class="row-actions" style="margin-bottom:10px;">
+            <select id="progExSelect" style="max-width:340px;margin:0;"></select>
+            <button id="btnCoachSummary">Copiar Resumo p/ Coach</button>
+          </div>
+          <canvas id="chartCanvas" width="760" height="260"></canvas>
+          <div class="table-wrap">
+            <table id="progTable">
+              <thead><tr><th>Data</th><th>Exercício</th><th>Carga (kg)</th><th>Reps</th><th>Séries</th><th>Volume (kg)</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section id="tab-dieta" class="card hidden">
-      <h2>Plano Alimentar & Metas Diárias</h2>
-      <div class="kpi-row" id="dietKpis"></div>
-      <table id="dietTable">
-        <thead><tr><th>Horário</th><th>Refeição</th><th>Alimento</th><th>Qtd</th><th>Kcal</th><th>P / C / G</th></tr></thead>
-        <tbody></tbody>
-      </table>
-    </section>
-
-    <section id="tab-saude" class="grid-2 hidden">
+    <!-- 3. DIETA E MACROS -->
+    <section id="tab-dieta" class="content-stack hidden">
       <div class="card">
-        <h2>Estoque & Custo Estimado</h2>
-        <label>Item</label><input id="invName" placeholder="Ex.: Enantato / Whey" />
-        <div class="grid-2">
-          <div><label>Unidades restantes</label><input id="invQty" type="number" value="10" /></div>
-          <div><label>Consumo diário</label><input id="invRate" type="number" step="0.1" value="0.5" /></div>
+        <h2>Dieta e Macros (Editável + Estimativa via Base Pública Open Food Facts)</h2>
+        <div class="kpi-row" id="dietKpis" style="margin-bottom:12px;"></div>
+        <div class="grid-3">
+          <div><label>Meta Kcal</label><input id="metaKcal" type="number" /></div>
+          <div><label>Meta Proteína (g)</label><input id="metaProt" type="number" /></div>
+          <div><label>Meta Carbo (g)</label><input id="metaCarb" type="number" /></div>
         </div>
-        <button class="primary" style="margin-top:10px;" id="btnAddInv">Adicionar ao Estoque</button>
-        <table id="invTable"><thead><tr><th>Item</th><th>Restante</th><th>Autonomia</th></tr></thead><tbody></tbody></table>
+        <div class="grid-3">
+          <div><label>Meta Gordura (g)</label><input id="metaFat" type="number" /></div>
+          <div style="display:flex;align-items:end;"><button class="primary" id="btnSaveTargets">Salvar Metas</button></div>
+        </div>
       </div>
 
       <div class="card">
-        <h2>Diário de Colaterais & Biomarcadores</h2>
-        <label>Nota / Exame / Sintoma</label>
-        <input id="healthNote" placeholder="Ex.: PA 122/78, sono 8/10, sem incômodo" />
-        <button class="primary" style="margin-top:10px;" id="btnAddHealth">Registrar</button>
-        <table id="healthTable"><thead><tr><th>Data</th><th>Registro</th></tr></thead><tbody></tbody></table>
+        <h2>Adicionar / Buscar Alimento</h2>
+        <p class="muted">Busca online na base pública <strong>Open Food Facts</strong> com fallback local instantâneo (TACO/comuns) quando estiver offline.</p>
+        <div class="grid-3">
+          <div><label>Horário</label><input id="foodTime" value="12:30" /></div>
+          <div><label>Refeição</label><input id="foodMeal" value="Almoço" /></div>
+          <div><label>Alimento (digite e clique Buscar)</label><input id="foodQuery" placeholder="Ex.: peito de frango, arroz branco, banana" /></div>
+        </div>
+        <div class="grid-3">
+          <div><label>Quantidade (g ou ml)</label><input id="foodQty" type="number" value="100" /></div>
+          <div><label>Kcal / 100g (estimado)</label><input id="foodKcal100" type="number" step="0.1" value="165" /></div>
+          <div style="display:flex;align-items:end;gap:8px;">
+            <button id="btnLookupFood">Buscar Macros</button>
+            <button class="primary" id="btnAddFood">Adicionar à Dieta</button>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div><label>Proteína / 100g</label><input id="foodP100" type="number" step="0.1" value="31" /></div>
+          <div><label>Carbo / 100g</label><input id="foodC100" type="number" step="0.1" value="0" /></div>
+          <div><label>Gordura / 100g</label><input id="foodG100" type="number" step="0.1" value="3.6" /></div>
+        </div>
+        <div id="foodLookupStatus" class="muted" style="margin-top:8px;"></div>
+
+        <div class="table-wrap" style="margin-top:12px;">
+          <table id="dietTable">
+            <thead><tr><th>Horário</th><th>Refeição</th><th>Alimento</th><th>Qtd</th><th>Kcal</th><th>P / C / G</th><th>Ação</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
+    <!-- 4. INFORMAÇÕES ÚTEIS -->
+    <section id="tab-info" class="layout-split hidden">
+      <aside class="sidebar" id="subnav-info">
+        <div class="side-title">Informações Úteis</div>
+        <button class="side-btn active" data-sub="info-stock">Estoque</button>
+        <button class="side-btn" data-sub="info-health">Exames, Marcadores e Colaterais</button>
+      </aside>
+      <div class="content-stack">
+        <!-- (i) Estoque -->
+        <div id="sub-info-stock" class="card">
+          <h2>Estoque & Autonomia (Integrado ao Protocolo Ativo)</h2>
+          <p class="muted">Informe quantos mL e mg/mL o frasco possui. O app busca o composto no <strong>Protocolo Ativo</strong> e estima quantos dias de autonomia restam.</p>
+          <div class="grid-3">
+            <div><label>Composto</label><input id="invName" placeholder="Ex.: Enantato de Testosterona" /></div>
+            <div><label>Volume total disponível (mL)</label><input id="invMl" type="number" step="0.1" value="10" /></div>
+            <div><label>Concentração (mg/mL)</label><input id="invMgMl" type="number" step="1" value="250" /></div>
+          </div>
+          <button class="primary" style="margin-top:10px;" id="btnAddInv">Adicionar ao Estoque</button>
+          <div class="table-wrap">
+            <table id="invTable">
+              <thead><tr><th>Composto</th><th>Estoque Total</th><th>Demanda Protocolo Ativo</th><th>Autonomia Estimada</th><th>Ação</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- (ii) Exames, Marcadores e Colaterais -->
+        <div id="sub-info-health" class="card hidden">
+          <h2>Exames, Marcadores e Colaterais</h2>
+          <div class="grid-2">
+            <div>
+              <label>Nota / Biomarcador / Colateral</label>
+              <input id="healthNote" placeholder="Ex.: Estradiol 38 pg/mL, PA 122/78, sono 8/10" />
+            </div>
+            <div>
+              <label>Anexar PDF de Exame Médico</label>
+              <input type="file" id="healthPdf" accept="application/pdf" />
+            </div>
+          </div>
+          <button class="primary" style="margin-top:10px;" id="btnAddHealth">Registrar Entrada</button>
+          <div class="table-wrap">
+            <table id="healthTable">
+              <thead><tr><th>Data</th><th>Registro</th><th>Anexo PDF</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. IMPORTAR CSV/JSON -->
     <section id="tab-importar" class="grid-2 hidden">
       <div class="card">
         <h2>Importar Rotina & Dieta (JSON Bundle)</h2>
+        <p class="muted">Cole um JSON no padrão Bio-Ops (schema_version 1.0).</p>
         <textarea id="bundleInput"></textarea>
-        <button class="primary" style="margin-top:10px;" id="btnApplyBundle">Aplicar Bundle</button>
+        <button class="primary" style="margin-top:10px;" id="btnApplyBundle">Aplicar Bundle JSON</button>
       </div>
       <div class="card">
         <h2>Importar Treino (CSV)</h2>
-        <textarea id="csvTrainingInput">w_upper_a,Dia A - Superiores,ex_supino_inclinado_halt,Supino Inclinado com Halteres,Peito,4,8-10</textarea>
+        <p class="muted">Formato: <code>workout_id,day_label,exercise_id,name,muscle_group,sets,target_reps</code></p>
+        <textarea id="csvTrainingInput">w_upper_a,Dia A - Superiores,ex_supino_inclinado_halt,Supino Inclinado com Halteres,Peito,4,8-10
+w_upper_a,Dia A - Superiores,ex_remada_curvada,Remada Curvada na Barra,Costas,4,8-12</textarea>
         <button class="primary" style="margin-top:10px;" id="btnApplyCsv">Importar CSV Treino</button>
       </div>
     </section>
@@ -227,47 +498,236 @@
   <div class="toast hidden" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'bio_ops_beta_state_v02';
-    const DEFAULT_SPOTS = ['Deltóide Esq.', 'Deltóide Dir.', 'Glúteo Esq.', 'Glúteo Dir.', 'Vasto Esq.', 'Vasto Dir.', 'Ventroglúteo Esq.', 'Ventroglúteo Dir.'];
+    const STORAGE_KEY = 'bio_ops_beta_state_v03';
+    const SPOT_GUIDES = {
+      deltoide: {
+        title: 'Deltóide Lateral (Ombro)',
+        route: 'Intramuscular (IM) — volumes baixos (geralmente até 1,5–2 mL)',
+        steps: [
+          'Localize o osso acromial (topo lateral do ombro).',
+          'Desça aproximadamente 2 a 3 dedos (3–5 cm) abaixo do acrômio.',
+          'Desenhe mentalmente um triângulo invertido com a base nesses 2–3 dedos.',
+          'O ponto ideal fica no centro desse triângulo, mantendo o braço relaxado.'
+        ]
+      },
+      ventrogluteo: {
+        title: 'Ventroglúteo (Quadril Lateral)',
+        route: 'Intramuscular (IM) — região profunda com poucos nervos/vasos',
+        steps: [
+          'Apoie a palma da mão no trocânter maior (osso lateral da coxa/quadril).',
+          'Aponte o indicador para a espinha ilíaca ântero-superior (osso frontal do quadril).',
+          'Abra o dedo médio formando um "V" em direção à crista ilíaca.',
+          'O local seguro fica no centro do "V" formado pelos dedos.'
+        ]
+      },
+      dorsogluteo: {
+        title: 'Dorsoglúteo (Glúteo Superior Externo)',
+        route: 'Intramuscular (IM) — clássico para volumes maiores',
+        steps: [
+          'Divida visualmente a nádega em 4 quadrantes (uma cruz).',
+          'Foque exclusivamente no quadrante superior externo (acima e para fora).',
+          'Evite a região medial/inferior para manter distância do nervo ciático.'
+        ]
+      },
+      vasto_lateral: {
+        title: 'Vasto Lateral (Coxa Externa)',
+        route: 'Intramuscular (IM) — fácil autoaplicação',
+        steps: [
+          'Divida a lateral da coxa em três terços (do quadril ao joelho).',
+          'Utilize apenas o terço médio, na faixa mais carnuda da parte externa.',
+          'Sente-se com a perna relaxada antes da aplicação.'
+        ]
+      },
+      abdomen: {
+        title: 'Abdômen (Subcutâneo)',
+        route: 'Subcutâneo (SC) — peptídeos e baixos volumes',
+        steps: [
+          'Mantenha distância mínima de 2 dedos (3–4 cm) ao redor do umbigo.',
+          'Faça uma prega suave na pele e alterne esquerda/direita a cada uso.',
+          'Evite áreas com cicatrizes ou hematomas recentes.'
+        ]
+      }
+    };
+
+    const LOCAL_FOOD_DB = [
+      { match: 'frango', name: 'Peito de frango', kcal: 165, p: 31, c: 0, g: 3.6 },
+      { match: 'arroz', name: 'Arroz branco cozido', kcal: 128, p: 2.5, c: 28, g: 0.3 },
+      { match: 'ovo', name: 'Ovo inteiro', kcal: 143, p: 13, c: 1.1, g: 9.5 },
+      { match: 'banana', name: 'Banana prata', kcal: 89, p: 1.1, c: 23, g: 0.3 },
+      { match: 'aveia', name: 'Aveia em flocos', kcal: 389, p: 16.9, c: 66.3, g: 6.9 },
+      { match: 'patinho', name: 'Carne patinho cozido', kcal: 219, p: 35.9, c: 0, g: 7.3 },
+      { match: 'batata', name: 'Batata doce cozida', kcal: 86, p: 1.6, c: 20, g: 0.1 },
+      { match: 'whey', name: 'Whey Protein (100g)', kcal: 400, p: 80, c: 8, g: 5 }
+    ];
+
     const defaultState = {
-      theme: 'dark', selectedSpot: 'Deltóide Esq.', disabledSpots: [], spotLogs: [],
-      exercises: [
-        { id: 'ex_supino_inclinado_halt', name: 'Supino Inclinado com Halteres' },
-        { id: 'ex_remada_curvada', name: 'Remada Curvada na Barra' },
-        { id: 'ex_elevacao_lateral', name: 'Elevação Lateral com Halteres' }
+      theme: 'dark',
+      protocols: [
+        {
+          id: 'p_base_1',
+          name: 'Protocolo Base Q1',
+          compound: 'Enantato de Testosterona',
+          doseMg: 125,
+          freq: 'seg_qua_sex',
+          customDays: [],
+          weeks: 8,
+          active: true
+        }
       ],
-      workoutLogs: [
-        { id: 'ex_supino_inclinado_halt', date: '2026-12-20', weight: 28, reps: 10, sets: 4 },
-        { id: 'ex_supino_inclinado_halt', date: '2026-12-24', weight: 30, reps: 9, sets: 4 },
-        { id: 'ex_supino_inclinado_halt', date: '2026-12-29', weight: 32, reps: 9, sets: 4 }
+      workouts: [
+        {
+          id: 'w_ul_1',
+          name: 'Upper/Lower Base',
+          type: 'Upper/Lower',
+          active: true,
+          exercises: [
+            { id: 'ex_sup_inc', name: 'Supino Inclinado Halt.', block: 'Normal', sets: 4, reps: '8-10', notes: 'Pegada neutra p/ ombro', logs: [
+              { date: '2026-12-20', weight: 28 },
+              { date: '2026-12-24', weight: 30 },
+              { date: '2026-12-29', weight: 32 }
+            ]},
+            { id: 'ex_rem_curv', name: 'Remada Curvada Barra', block: 'Normal', sets: 4, reps: '8-12', notes: 'Tronco estável', logs: [
+              { date: '2026-12-24', weight: 60 },
+              { date: '2026-12-29', weight: 65 }
+            ]}
+          ]
+        }
       ],
       diet: {
         targets: { kcal: 2100, protein_g: 190, carbs_g: 190, fat_g: 65 },
         meals: [
-          { time: '08:00', meal: 'Refeição 1', food: 'Ovos inteiros', qty: '3 unid', kcal: 210, p: 18, c: 1.5, g: 15 },
-          { time: '12:30', meal: 'Refeição 2', food: 'Frango + Arroz', qty: '200g / 200g', kcal: 476, p: 51, c: 56, g: 3.6 }
+          { time: '08:00', meal: 'Desjejum', food: 'Ovos inteiros', qty: 150, kcal: 215, p: 19.5, c: 1.7, g: 14.3 },
+          { time: '12:30', meal: 'Almoço', food: 'Peito de frango', qty: 200, kcal: 330, p: 62, c: 0, g: 7.2 }
         ]
       },
-      inventory: [], healthLogs: []
+      inventory: [
+        { id: 'inv_1', name: 'Enantato de Testosterona', ml: 10, mgPerMl: 250 }
+      ],
+      healthLogs: []
     };
+
     let state = loadState();
     function loadState() {
-      try { const raw = localStorage.getItem(STORAGE_KEY); return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState); }
-      catch { return structuredClone(defaultState); }
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+      } catch { return structuredClone(defaultState); }
     }
     function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-    function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), 2400); }
-    function applyTheme() { document.body.classList.toggle('theme-clean', state.theme === 'clean'); document.getElementById('btnTheme').textContent = state.theme === 'clean' ? 'Tema: Clean' : 'Tema: Cyberpunk'; }
-    document.getElementById('btnTheme').onclick = () => { state.theme = state.theme === 'dark' ? 'clean' : 'dark'; saveState(); applyTheme(); renderChart(); };
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    // Theme
+    function applyTheme() {
+      document.body.classList.toggle('theme-clean', state.theme === 'clean');
+      document.getElementById('btnTheme').textContent = state.theme === 'clean' ? 'Tema: Clean' : 'Tema: Cyberpunk';
+    }
+    document.getElementById('btnTheme').onclick = () => {
+      state.theme = state.theme === 'dark' ? 'clean' : 'dark';
+      saveState(); applyTheme(); renderProgression();
+    };
+
+    // Main Tabs
     document.querySelectorAll('#tabs .tab').forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll('#tabs .tab').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         const target = btn.dataset.tab;
         document.querySelectorAll('main > section').forEach(sec => sec.classList.toggle('hidden', sec.id !== 'tab-' + target));
-        if (target === 'treino') renderChart();
+        if (target === 'treino') renderProgression();
+        if (target === 'info') renderInventory();
       };
     });
+
+    // Sub-nav sidebars
+    function wireSidebar(navId, sectionPrefix) {
+      const nav = document.getElementById(navId);
+      if (!nav) return;
+      nav.querySelectorAll('.side-btn').forEach(btn => {
+        btn.onclick = () => {
+          nav.querySelectorAll('.side-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const sub = btn.dataset.sub;
+          nav.parentElement.querySelectorAll('.content-stack > div[id^="sub-"], .content-stack > .card[id^="sub-"]').forEach(el => {
+            el.classList.toggle('hidden', el.id !== 'sub-' + sub);
+          });
+          if (sub === 'tr-prog') renderProgression();
+          if (sub === 'info-stock') renderInventory();
+        };
+      });
+    }
+    wireSidebar('subnav-protocolos');
+    wireSidebar('subnav-treino');
+    wireSidebar('subnav-info');
+
+    // 1(i) Protocolos
+    const protoFreqEl = document.getElementById('protoFreq');
+    protoFreqEl.onchange = () => {
+      document.getElementById('customDaysWrap').classList.toggle('hidden', protoFreqEl.value !== 'personalizado');
+    };
+    function freqLabel(p) {
+      if (p.freq === 'tsd') return 'TSD (7x/sem)';
+      if (p.freq === 'dsdn') return 'DSDN (~3.5x/sem)';
+      if (p.freq === 'seg_qua_sex') return 'Seg / Qua / Sex (3x/sem)';
+      return 'Pers.: ' + (p.customDays?.join(', ') || '—');
+    }
+    function appsPerWeek(p) {
+      if (p.freq === 'tsd') return 7;
+      if (p.freq === 'dsdn') return 3.5;
+      if (p.freq === 'seg_qua_sex') return 3;
+      return Math.max((p.customDays || []).length, 1);
+    }
+    document.getElementById('btnAddProtocol').onclick = () => {
+      const name = document.getElementById('protoName').value.trim();
+      const compound = document.getElementById('protoCompound').value.trim();
+      if (!name || !compound) { toast('Preencha nome e composto.'); return; }
+      const customDays = Array.from(document.querySelectorAll('#customDaysGrid input:checked')).map(c => c.value);
+      state.protocols.push({
+        id: 'p_' + Date.now(),
+        name, compound,
+        doseMg: parseFloat(document.getElementById('protoDoseMg').value) || 0,
+        freq: protoFreqEl.value,
+        customDays,
+        weeks: parseInt(document.getElementById('protoWeeks').value, 10) || 1,
+        active: state.protocols.length === 0
+      });
+      document.getElementById('protoName').value = '';
+      document.getElementById('protoCompound').value = '';
+      saveState(); renderProtocols(); renderInventory(); toast('Protocolo salvo.');
+    };
+    window.setActiveProtocol = (id) => {
+      state.protocols.forEach(p => p.active = (p.id === id));
+      saveState(); renderProtocols(); renderInventory(); toast('Protocolo ativo atualizado.');
+    };
+    window.deleteProtocol = (id) => {
+      state.protocols = state.protocols.filter(p => p.id !== id);
+      saveState(); renderProtocols(); renderInventory();
+    };
+    function renderProtocols() {
+      const active = state.protocols.find(p => p.active);
+      document.getElementById('protoActiveBanner').innerHTML = active
+        ? `Ativo agora: <span class="badge active">${active.name}</span> — ${active.compound} (${active.doseMg} mg • ${freqLabel(active)})`
+        : 'Nenhum protocolo ativo selecionado.';
+      document.querySelector('#protoTable tbody').innerHTML = state.protocols.map(p => `
+        <tr>
+          <td>${p.active ? '<span class="badge active">ATIVO</span>' : '<span class="badge">Salvo</span>'}</td>
+          <td>${p.name}</td>
+          <td>${p.compound}</td>
+          <td>${p.doseMg} mg</td>
+          <td>${freqLabel(p)}</td>
+          <td>${p.weeks} sem</td>
+          <td class="row-actions">
+            ${!p.active ? `<button class="sm ok" onclick="setActiveProtocol('${p.id}')">Ativar</button>` : ''}
+            <button class="sm danger" onclick="deleteProtocol('${p.id}')">Excluir</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    // 1(ii) Calculadora de diluição
     function calcDilution() {
       const mg = parseFloat(document.getElementById('vialMg').value) || 0;
       const ml = parseFloat(document.getElementById('waterMl').value) || 1;
@@ -279,89 +739,382 @@
       document.getElementById('outUi').textContent = Math.round(volMl * ui);
     }
     ['vialMg','waterMl','doseMcg','syringeUi'].forEach(id => document.getElementById(id).addEventListener('input', calcDilution));
-    function renderSpots() {
-      const wrap = document.getElementById('spotList'); wrap.innerHTML = '';
-      DEFAULT_SPOTS.forEach(spot => {
-        const el = document.createElement('div');
-        el.className = 'spot' + (state.disabledSpots.includes(spot) ? ' disabled' : '') + (state.selectedSpot === spot ? ' selected' : '');
-        el.textContent = spot;
-        el.onclick = () => { if (state.disabledSpots.includes(spot)) return; state.selectedSpot = spot; saveState(); renderSpots(); };
-        el.ondblclick = () => { state.disabledSpots = state.disabledSpots.includes(spot) ? state.disabledSpots.filter(s => s !== spot) : [...state.disabledSpots, spot]; saveState(); renderSpots(); };
-        wrap.appendChild(el);
+
+    // 1(iii) Mapa de aplicação
+    document.querySelectorAll('.map-spot').forEach(el => {
+      el.onclick = () => {
+        const key = el.dataset.spot;
+        document.querySelectorAll('.map-spot').forEach(s => s.classList.toggle('selected', s.dataset.spot === key));
+        const g = SPOT_GUIDES[key];
+        document.getElementById('spotGuideTitle').textContent = g.title;
+        document.getElementById('spotGuideRoute').textContent = g.route;
+        document.getElementById('spotGuideSteps').innerHTML = g.steps.map(st => `<li>${st}</li>`).join('');
+      };
+    });
+
+    // 2(i) Treinos
+    document.getElementById('btnCreateWorkout').onclick = () => {
+      const name = document.getElementById('trName').value.trim();
+      if (!name) { toast('Informe o nome do treino.'); return; }
+      state.workouts.push({
+        id: 'w_' + Date.now(), name,
+        type: document.getElementById('trType').value,
+        active: state.workouts.length === 0,
+        exercises: []
       });
-      document.querySelector('#spotHistory tbody').innerHTML = state.spotLogs.slice().reverse().slice(0, 8).map(r => `<tr><td>${r.date}</td><td>${r.spot}</td></tr>`).join('');
+      document.getElementById('trName').value = '';
+      saveState(); renderWorkouts(); toast('Treino criado.');
+    };
+    window.setActiveWorkout = (id) => {
+      state.workouts.forEach(w => w.active = (w.id === id));
+      saveState(); renderWorkouts(); renderProgression(); toast('Treino ativo alterado.');
+    };
+    window.deleteWorkout = (id) => {
+      state.workouts = state.workouts.filter(w => w.id !== id);
+      saveState(); renderWorkouts(); renderProgression();
+    };
+    document.getElementById('btnAddExerciseToActive').onclick = () => {
+      const active = state.workouts.find(w => w.active);
+      if (!active) { toast('Ative um treino primeiro.'); return; }
+      const name = document.getElementById('exNameInput').value.trim();
+      if (!name) { toast('Informe o nome do exercício.'); return; }
+      active.exercises.push({
+        id: 'ex_' + Date.now(), name,
+        block: document.getElementById('exBlockType').value,
+        sets: parseInt(document.getElementById('exSetsInput').value, 10) || 4,
+        reps: document.getElementById('exRepsInput').value.trim() || '8-12',
+        notes: document.getElementById('exNotesInput').value.trim(),
+        logs: []
+      });
+      document.getElementById('exNameInput').value = '';
+      document.getElementById('exNotesInput').value = '';
+      saveState(); renderWorkouts(); renderProgression(); toast('Exercício adicionado.');
+    };
+    window.addLoadLog = (exId) => {
+      const active = state.workouts.find(w => w.active);
+      const ex = active?.exercises.find(e => e.id === exId);
+      if (!ex) return;
+      const wInput = document.getElementById('load_' + exId);
+      const dInput = document.getElementById('date_' + exId);
+      const weight = parseFloat(wInput.value);
+      const date = dInput.value || new Date().toISOString().slice(0,10);
+      if (isNaN(weight) || weight <= 0) { toast('Informe uma carga válida.'); return; }
+      ex.logs = ex.logs || [];
+      ex.logs.push({ date, weight });
+      ex.logs.sort((a,b) => a.date.localeCompare(b.date));
+      saveState(); renderWorkouts(); renderProgression(); toast(`Carga ${weight} kg salva em ${ex.name}.`);
+    };
+    function renderWorkouts() {
+      document.querySelector('#workoutsTable tbody').innerHTML = state.workouts.map(w => `
+        <tr>
+          <td>${w.active ? '<span class="badge active">ATIVO</span>' : '<span class="badge">Salvo</span>'}</td>
+          <td>${w.name}</td>
+          <td>${w.type}</td>
+          <td>${(w.exercises||[]).length}</td>
+          <td class="row-actions">
+            ${!w.active ? `<button class="sm ok" onclick="setActiveWorkout('${w.id}')">Ativar</button>` : ''}
+            <button class="sm danger" onclick="deleteWorkout('${w.id}')">Excluir</button>
+          </td>
+        </tr>`).join('');
+      const active = state.workouts.find(w => w.active);
+      document.getElementById('activeWorkoutHeader').textContent = active
+        ? `Treino Ativo: ${active.name} (${active.type})`
+        : 'Nenhum treino ativo — selecione um acima';
+      const today = new Date().toISOString().slice(0,10);
+      document.querySelector('#activeExercisesTable tbody').innerHTML = (active?.exercises || []).map(ex => {
+        const last = (ex.logs||[])[(ex.logs||[]).length - 1];
+        return `<tr>
+          <td><strong>${ex.name}</strong></td>
+          <td><span class="badge accent">${ex.block || 'Normal'}</span></td>
+          <td>${ex.sets}x ${ex.reps}</td>
+          <td class="muted">${ex.notes || '—'}</td>
+          <td>${last ? `${last.weight} kg (${last.date})` : '—'}</td>
+          <td style="min-width:210px;">
+            <div style="display:flex;gap:4px;">
+              <input id="load_${ex.id}" type="number" step="0.5" placeholder="kg" style="width:74px;margin:0;padding:5px;" />
+              <input id="date_${ex.id}" type="date" value="${today}" style="width:125px;margin:0;padding:5px;font-size:12px;" />
+              <button class="sm primary" onclick="addLoadLog('${ex.id}')">+</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
     }
-    document.getElementById('btnLogSpot').onclick = () => {
-      state.spotLogs.push({ date: new Date().toISOString().slice(0,10), spot: state.selectedSpot });
-      const idx = DEFAULT_SPOTS.indexOf(state.selectedSpot);
-      for (let i = 1; i <= DEFAULT_SPOTS.length; i++) { const next = DEFAULT_SPOTS[(idx + i) % DEFAULT_SPOTS.length]; if (!state.disabledSpots.includes(next)) { state.selectedSpot = next; break; } }
-      saveState(); renderSpots(); toast('Aplicação registrada.');
-    };
-    document.getElementById('logDate').value = new Date().toISOString().slice(0,10);
-    function renderExercises() { document.getElementById('exSelect').innerHTML = state.exercises.map(e => `<option value="${e.id}">${e.name}</option>`).join(''); renderLogs(); }
-    function renderLogs() {
-      const exId = document.getElementById('exSelect').value;
-      const rows = state.workoutLogs.filter(l => (l.exercise_id || l.id) === exId);
-      document.querySelector('#logTable tbody').innerHTML = rows.slice().reverse().map(r => `<tr><td>${r.date}</td><td>${r.weight} kg</td><td>${r.reps}</td><td>${(r.weight||0)*(r.reps||0)*(r.sets||1)} kg</td></tr>`).join('');
-      renderChart();
+
+    // 2(ii) Progressão de Carga
+    function renderProgression() {
+      const active = state.workouts.find(w => w.active);
+      const sel = document.getElementById('progExSelect');
+      const exercises = active?.exercises || [];
+      sel.innerHTML = `<option value="__ALL__">Todos os exercícios (${exercises.length})</option>` +
+        exercises.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+      const draw = () => {
+        const filter = sel.value;
+        const rows = [];
+        exercises.forEach(ex => {
+          if (filter !== '__ALL__' && ex.id !== filter) return;
+          (ex.logs || []).forEach(l => {
+            const repsNum = parseInt(String(ex.reps).split('-')[0], 10) || 10;
+            rows.push({ date: l.date, name: ex.name, weight: l.weight, reps: repsNum, sets: ex.sets, vol: l.weight * repsNum * ex.sets });
+          });
+        });
+        rows.sort((a,b) => a.date.localeCompare(b.date));
+        document.querySelector('#progTable tbody').innerHTML = rows.slice().reverse().map(r =>
+          `<tr><td>${r.date}</td><td>${r.name}</td><td>${r.weight} kg</td><td>${r.reps}</td><td>${r.sets}</td><td>${Math.round(r.vol)} kg</td></tr>`
+        ).join('');
+        drawChart(rows, filter === '__ALL__' ? 'vol' : 'weight');
+      };
+      sel.onchange = draw;
+      draw();
     }
-    document.getElementById('exSelect').onchange = renderLogs;
-    document.getElementById('btnAddLog').onclick = () => {
-      const id = document.getElementById('exSelect').value;
-      state.workoutLogs.push({ id, exercise_id: id, date: document.getElementById('logDate').value || new Date().toISOString().slice(0,10), weight: parseFloat(document.getElementById('logWeight').value) || 0, reps: parseInt(document.getElementById('logReps').value, 10) || 0, sets: parseInt(document.getElementById('logSets').value, 10) || 1 });
-      saveState(); renderLogs(); toast('Log salvo.');
-    };
-    document.getElementById('btnCoachSummary').onclick = () => {
-      const exId = document.getElementById('exSelect').value;
-      const exName = state.exercises.find(e => e.id === exId)?.name || exId;
-      const rows = state.workoutLogs.filter(l => (l.exercise_id || l.id) === exId).slice(-5);
-      const text = `Bio-Ops // ${exName}\n` + rows.map(r => `- ${r.date}: ${r.sets}x${r.reps} @ ${r.weight}kg`).join('\n');
-      navigator.clipboard?.writeText(text); toast('Resumo copiado.');
-    };
-    function renderChart() {
-      const canvas = document.getElementById('chartCanvas'); const ctx = canvas.getContext('2d');
-      const exId = document.getElementById('exSelect').value;
-      const pts = state.workoutLogs.filter(l => (l.exercise_id || l.id) === exId).map(l => ({ date: l.date, vol: (l.weight||0)*(l.reps||0)*(l.sets||1) }));
-      ctx.clearRect(0, 0, canvas.width, canvas.height); if (!pts.length) return;
-      const maxV = Math.max(...pts.map(p => p.vol), 1); const pad = 32, w = canvas.width - pad*2, h = canvas.height - pad*2;
-      ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#00e5ff'; ctx.lineWidth = 3; ctx.beginPath();
-      pts.forEach((p, i) => { const x = pad + (pts.length === 1 ? w/2 : (i/(pts.length-1))*w); const y = pad + h - (p.vol/maxV)*h; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    function drawChart(pts, mode) {
+      const canvas = document.getElementById('chartCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!pts.length) {
+        ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--muted').trim() || '#8b9bb4';
+        ctx.font = '14px sans-serif';
+        ctx.fillText('Registre cargas na aba Treinos para visualizar o gráfico.', 24, 130);
+        return;
+      }
+      const vals = pts.map(p => mode === 'weight' ? p.weight : p.vol);
+      const maxV = Math.max(...vals, 1);
+      const pad = 36, w = canvas.width - pad * 2, h = canvas.height - pad * 2;
+      ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#00e5ff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const v = mode === 'weight' ? p.weight : p.vol;
+        const x = pad + (pts.length === 1 ? w / 2 : (i / (pts.length - 1)) * w);
+        const y = pad + h - (v / maxV) * h;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
       ctx.stroke();
-      ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--text').trim() || '#fff'; ctx.font = '12px sans-serif';
-      pts.forEach((p, i) => { const x = pad + (pts.length === 1 ? w/2 : (i/(pts.length-1))*w); const y = pad + h - (p.vol/maxV)*h; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI*2); ctx.fill(); ctx.fillText(`${p.vol}kg`, x - 18, y - 8); ctx.fillText(p.date.slice(5), x - 16, canvas.height - 8); });
+      ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--text').trim() || '#fff';
+      ctx.font = '12px sans-serif';
+      pts.forEach((p, i) => {
+        const v = mode === 'weight' ? p.weight : p.vol;
+        const x = pad + (pts.length === 1 ? w / 2 : (i / (pts.length - 1)) * w);
+        const y = pad + h - (v / maxV) * h;
+        ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText(`${Math.round(v)}kg`, x - 18, y - 9);
+        ctx.fillText(p.date.slice(5), x - 16, canvas.height - 10);
+      });
     }
+    document.getElementById('btnCoachSummary').onclick = () => {
+      const active = state.workouts.find(w => w.active);
+      if (!active) return;
+      const lines = [`Bio-Ops // ${active.name} (${active.type})`];
+      active.exercises.forEach(ex => {
+        const last = (ex.logs||[])[(ex.logs||[]).length - 1];
+        lines.push(`- ${ex.name} [${ex.block}] ${ex.sets}x${ex.reps}: ${last ? last.weight + 'kg (' + last.date + ')' : 'sem carga'}`);
+      });
+      navigator.clipboard?.writeText(lines.join('\n'));
+      toast('Resumo do treino ativo copiado!');
+    };
+
+    // 3. Dieta e Macros + Open Food Facts
     function renderDiet() {
       const t = state.diet.targets;
-      document.getElementById('dietKpis').innerHTML = `<div class="kpi"><div class="muted">Meta Kcal</div><div class="val">${t.kcal}</div></div><div class="kpi"><div class="muted">Proteína</div><div class="val">${t.protein_g}g</div></div><div class="kpi"><div class="muted">Carbo</div><div class="val">${t.carbs_g}g</div></div><div class="kpi"><div class="muted">Gordura</div><div class="val">${t.fat_g}g</div></div>`;
-      document.querySelector('#dietTable tbody').innerHTML = state.diet.meals.map(m => `<tr><td>${m.time||'-'}</td><td>${m.meal}</td><td>${m.food}</td><td>${m.qty}</td><td>${m.kcal||0}</td><td>${m.p||0}/${m.c||0}/${m.g||0}</td></tr>`).join('');
+      document.getElementById('metaKcal').value = t.kcal;
+      document.getElementById('metaProt').value = t.protein_g;
+      document.getElementById('metaCarb').value = t.carbs_g;
+      document.getElementById('metaFat').value = t.fat_g;
+      const totals = state.diet.meals.reduce((acc, m) => ({
+        kcal: acc.kcal + (m.kcal || 0), p: acc.p + (m.p || 0), c: acc.c + (m.c || 0), g: acc.g + (m.g || 0)
+      }), { kcal: 0, p: 0, c: 0, g: 0 });
+      document.getElementById('dietKpis').innerHTML = `
+        <div class="kpi"><div class="muted">Kcal (${Math.round(totals.kcal)} / ${t.kcal})</div><div class="val">${Math.round(totals.kcal)}</div></div>
+        <div class="kpi"><div class="muted">Proteína (${totals.p.toFixed(1)} / ${t.protein_g}g)</div><div class="val">${totals.p.toFixed(1)}g</div></div>
+        <div class="kpi"><div class="muted">Carbo (${totals.c.toFixed(1)} / ${t.carbs_g}g)</div><div class="val">${totals.c.toFixed(1)}g</div></div>
+        <div class="kpi"><div class="muted">Gordura (${totals.g.toFixed(1)} / ${t.fat_g}g)</div><div class="val">${totals.g.toFixed(1)}g</div></div>`;
+      document.querySelector('#dietTable tbody').innerHTML = state.diet.meals.map((m, idx) =>
+        `<tr><td>${m.time||'-'}</td><td>${m.meal}</td><td>${m.food}</td><td>${m.qty}g</td><td>${Math.round(m.kcal||0)}</td><td>${(m.p||0).toFixed(1)} / ${(m.c||0).toFixed(1)} / ${(m.g||0).toFixed(1)}</td><td><button class="sm danger" onclick="deleteMeal(${idx})">Remover</button></td></tr>`
+      ).join('');
     }
-    document.getElementById('btnAddInv').onclick = () => { const name = document.getElementById('invName').value.trim(); if (!name) return; state.inventory.push({ name, qty: parseFloat(document.getElementById('invQty').value)||0, rate: parseFloat(document.getElementById('invRate').value)||1 }); saveState(); renderHealth(); toast('Estoque atualizado.'); };
-    document.getElementById('btnAddHealth').onclick = () => { const note = document.getElementById('healthNote').value.trim(); if (!note) return; state.healthLogs.push({ date: new Date().toISOString().slice(0,10), note }); saveState(); renderHealth(); toast('Registro salvo.'); };
+    window.deleteMeal = (idx) => { state.diet.meals.splice(idx, 1); saveState(); renderDiet(); };
+    document.getElementById('btnSaveTargets').onclick = () => {
+      state.diet.targets = {
+        kcal: parseFloat(document.getElementById('metaKcal').value) || 0,
+        protein_g: parseFloat(document.getElementById('metaProt').value) || 0,
+        carbs_g: parseFloat(document.getElementById('metaCarb').value) || 0,
+        fat_g: parseFloat(document.getElementById('metaFat').value) || 0
+      };
+      saveState(); renderDiet(); toast('Metas salvas.');
+    };
+    document.getElementById('btnLookupFood').onclick = async () => {
+      const q = document.getElementById('foodQuery').value.trim();
+      if (!q) { toast('Digite um alimento.'); return; }
+      const status = document.getElementById('foodLookupStatus');
+      status.textContent = 'Buscando na base pública Open Food Facts...';
+      try {
+        const resp = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=1`);
+        const json = await resp.json();
+        const prod = json?.products?.[0];
+        if (prod && prod.nutriments) {
+          const n = prod.nutriments;
+          document.getElementById('foodKcal100').value = Math.round(n['energy-kcal_100g'] || 0);
+          document.getElementById('foodP100').value = (n['proteins_100g'] || 0).toFixed(1);
+          document.getElementById('foodC100').value = (n['carbohydrates_100g'] || 0).toFixed(1);
+          document.getElementById('foodG100').value = (n['fat_100g'] || 0).toFixed(1);
+          status.textContent = `Encontrado: ${prod.product_name || q} (valores aproximados por 100g).`;
+          return;
+        }
+      } catch {}
+      const local = LOCAL_FOOD_DB.find(f => q.toLowerCase().includes(f.match));
+      if (local) {
+        document.getElementById('foodKcal100').value = local.kcal;
+        document.getElementById('foodP100').value = local.p;
+        document.getElementById('foodC100').value = local.c;
+        document.getElementById('foodG100').value = local.g;
+        status.textContent = `Estimativa offline (base local): ${local.name} (por 100g).`;
+      } else {
+        status.textContent = 'Sem resultado automático — você pode digitar os macros por 100g manualmente.';
+      }
+    };
+    document.getElementById('btnAddFood').onclick = () => {
+      const food = document.getElementById('foodQuery').value.trim();
+      if (!food) { toast('Informe o alimento.'); return; }
+      const qty = parseFloat(document.getElementById('foodQty').value) || 100;
+      const factor = qty / 100;
+      state.diet.meals.push({
+        time: document.getElementById('foodTime').value || '12:00',
+        meal: document.getElementById('foodMeal').value || 'Refeição',
+        food, qty,
+        kcal: (parseFloat(document.getElementById('foodKcal100').value) || 0) * factor,
+        p: (parseFloat(document.getElementById('foodP100').value) || 0) * factor,
+        c: (parseFloat(document.getElementById('foodC100').value) || 0) * factor,
+        g: (parseFloat(document.getElementById('foodG100').value) || 0) * factor
+      });
+      document.getElementById('foodQuery').value = '';
+      saveState(); renderDiet(); toast('Alimento adicionado.');
+    };
+
+    // 4(i) Estoque integrado ao protocolo ativo
+    document.getElementById('btnAddInv').onclick = () => {
+      const name = document.getElementById('invName').value.trim();
+      const ml = parseFloat(document.getElementById('invMl').value) || 0;
+      const mgPerMl = parseFloat(document.getElementById('invMgMl').value) || 0;
+      if (!name || ml <= 0 || mgPerMl <= 0) { toast('Preencha composto, mL e mg/mL.'); return; }
+      state.inventory.push({ id: 'inv_' + Date.now(), name, ml, mgPerMl });
+      document.getElementById('invName').value = '';
+      saveState(); renderInventory(); toast('Item adicionado ao estoque.');
+    };
+    window.deleteInv = (id) => { state.inventory = state.inventory.filter(i => i.id !== id); saveState(); renderInventory(); };
+    function renderInventory() {
+      const activeProto = state.protocols.find(p => p.active);
+      document.querySelector('#invTable tbody').innerHTML = state.inventory.map(item => {
+        const totalMg = item.ml * item.mgPerMl;
+        let demandTxt = 'Sem vínculo no protocolo ativo';
+        let autoTxt = '—';
+        if (activeProto && activeProto.compound.toLowerCase().includes(item.name.toLowerCase()) || (activeProto && item.name.toLowerCase().includes(activeProto.compound.toLowerCase()))) {
+          const dailyMg = (activeProto.doseMg * appsPerWeek(activeProto)) / 7;
+          const days = dailyMg > 0 ? Math.floor(totalMg / dailyMg) : 0;
+          demandTxt = `${(dailyMg * 7).toFixed(0)} mg/sem (${dailyMg.toFixed(1)} mg/dia)`;
+          autoTxt = `<span class="badge ${days < 14 ? 'warn' : 'active'}">${days} dias</span>`;
+        }
+        return `<tr>
+          <td><strong>${item.name}</strong></td>
+          <td>${item.ml} mL × ${item.mgPerMl} mg/mL = <strong>${totalMg.toFixed(0)} mg</strong></td>
+          <td>${demandTxt}</td>
+          <td>${autoTxt}</td>
+          <td><button class="sm danger" onclick="deleteInv('${item.id}')">Excluir</button></td>
+        </tr>`;
+      }).join('');
+    }
+
+    // 4(ii) Exames, Marcadores e Colaterais + PDF
+    document.getElementById('btnAddHealth').onclick = () => {
+      const note = document.getElementById('healthNote').value.trim();
+      const fileInput = document.getElementById('healthPdf');
+      const file = fileInput.files[0];
+      if (!note && !file) { toast('Escreva uma nota ou anexe um PDF.'); return; }
+      const pushEntry = (pdfName, pdfDataUrl) => {
+        state.healthLogs.push({
+          date: new Date().toISOString().slice(0,10),
+          note: note || 'Exame anexado',
+          pdfName: pdfName || '',
+          pdfDataUrl: pdfDataUrl || ''
+        });
+        document.getElementById('healthNote').value = '';
+        fileInput.value = '';
+        saveState(); renderHealth(); toast('Registro salvo.');
+      };
+      if (file) {
+        if (file.size > 2 * 1024 * 1024) { toast('Use PDF de até 2 MB no modo offline.'); return; }
+        const reader = new FileReader();
+        reader.onload = () => pushEntry(file.name, reader.result);
+        reader.readAsDataURL(file);
+      } else {
+        pushEntry('', '');
+      }
+    };
     function renderHealth() {
-      document.querySelector('#invTable tbody').innerHTML = state.inventory.map(i => `<tr><td>${i.name}</td><td>${i.qty}</td><td>${Math.round(i.qty/(i.rate||1))} dias</td></tr>`).join('');
-      document.querySelector('#healthTable tbody').innerHTML = state.healthLogs.slice().reverse().map(h => `<tr><td>${h.date}</td><td>${h.note}</td></tr>`).join('');
+      document.querySelector('#healthTable tbody').innerHTML = state.healthLogs.slice().reverse().map(h =>
+        `<tr>
+          <td>${h.date}</td>
+          <td>${h.note}</td>
+          <td>${h.pdfDataUrl ? `<a href="${h.pdfDataUrl}" download="${h.pdfName}" class="badge accent" style="text-decoration:none;">Baixar ${h.pdfName}</a>` : '—'}</td>
+        </tr>`
+      ).join('');
     }
-    document.getElementById('btnExport').onclick = () => { const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'bio-ops-backup.json'; a.click(); };
-    document.getElementById('fileJson').onchange = (e) => { const file = e.target.files[0]; if (!file) return; file.text().then(txt => { state = { ...defaultState, ...JSON.parse(txt) }; saveState(); initAll(); toast('JSON restaurado.'); }); };
+
+    // Export / Import JSON & CSV
+    document.getElementById('btnExport').onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'bio-ops-backup-v03.json'; a.click();
+    };
+    document.getElementById('fileJson').onchange = (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      file.text().then(txt => { state = { ...structuredClone(defaultState), ...JSON.parse(txt) }; saveState(); initAll(); toast('JSON restaurado.'); });
+    };
     document.getElementById('btnApplyBundle').onclick = () => {
       try {
         const data = JSON.parse(document.getElementById('bundleInput').value);
-        if (data.training_plan?.workouts) { const exMap = new Map(state.exercises.map(e => [e.id, e])); data.training_plan.workouts.forEach(w => (w.exercises||[]).forEach(ex => exMap.set(ex.exercise_id, { id: ex.exercise_id, name: ex.name }))); state.exercises = Array.from(exMap.values()); }
-        if (data.diet_plan) { state.diet.targets = data.diet_plan.daily_targets || state.diet.targets; const meals = []; (data.diet_plan.meals||[]).forEach(m => (m.items||[]).forEach(it => meals.push({ time: m.time_suggested, meal: m.name, food: it.food_name, qty: `${it.qty} ${it.unit}`, kcal: it.kcal, p: it.protein_g, c: it.carbs_g, g: it.fat_g }))); if (meals.length) state.diet.meals = meals; }
-        saveState(); initAll(); toast('Bundle aplicado.');
+        if (data.diet_plan?.daily_targets) state.diet.targets = data.diet_plan.daily_targets;
+        if (data.training_plan?.workouts?.length) {
+          data.training_plan.workouts.forEach(w => {
+            state.workouts.push({
+              id: w.workout_id || ('w_' + Date.now()),
+              name: w.day_label || 'Treino Importado',
+              type: 'Personalizado',
+              active: false,
+              exercises: (w.exercises || []).map(ex => ({
+                id: ex.exercise_id || ('ex_' + Date.now() + Math.random()),
+                name: ex.name, block: 'Normal', sets: ex.sets || 4, reps: ex.target_reps || '8-12', notes: ex.notes || '', logs: []
+              }))
+            });
+          });
+        }
+        saveState(); initAll(); toast('Bundle JSON importado.');
       } catch { toast('JSON inválido.'); }
     };
     document.getElementById('btnApplyCsv').onclick = () => {
       const lines = document.getElementById('csvTrainingInput').value.trim().split(/\r?\n/);
-      const exMap = new Map(state.exercises.map(e => [e.id, e]));
-      lines.forEach(line => { const parts = line.split(/[,;]/).map(s => s.trim()); if (parts.length >= 4 && parts[0] !== 'workout_id') { const id = parts[2] || ('ex_' + parts[3].toLowerCase().replace(/[^a-z0-9]+/g, '_')); exMap.set(id, { id, name: parts[3] }); } });
-      state.exercises = Array.from(exMap.values()); saveState(); renderExercises(); toast('CSV importado.');
+      const active = state.workouts.find(w => w.active);
+      if (!active) { toast('Ative um treino primeiro.'); return; }
+      lines.forEach(line => {
+        const parts = line.split(/[,;]/).map(s => s.trim());
+        if (parts.length >= 4 && parts[0] !== 'workout_id') {
+          active.exercises.push({
+            id: parts[2] || ('ex_' + Date.now() + Math.random()),
+            name: parts[3], block: 'Normal',
+            sets: parseInt(parts[5], 10) || 4,
+            reps: parts[6] || '8-12', notes: parts[9] || '', logs: []
+          });
+        }
+      });
+      saveState(); renderWorkouts(); renderProgression(); toast('CSV importado no treino ativo.');
     };
+
+    // PWA Install
     let deferredPrompt;
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; document.getElementById('btnInstall').classList.remove('hidden'); });
     document.getElementById('btnInstall').onclick = async () => { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; document.getElementById('btnInstall').classList.add('hidden'); };
     if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }
-    function initAll() { applyTheme(); calcDilution(); renderSpots(); renderExercises(); renderDiet(); renderHealth(); }
+
+    function initAll() {
+      applyTheme(); renderProtocols(); calcDilution(); renderWorkouts(); renderProgression(); renderDiet(); renderInventory(); renderHealth();
+    }
     initAll();
   </script>
 </body>

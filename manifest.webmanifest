@@ -1,7 +1,7 @@
 {
   "name": "Bio-Ops Beta",
   "short_name": "Bio-Ops",
-  "description": "Protocol Engine, Treino, Dieta e Progressão (Beta v0.2)",
+  "description": "Protocol Engine, Treino, Dieta, Estoque e Progressão (Beta v0.3)",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0b0f17",
