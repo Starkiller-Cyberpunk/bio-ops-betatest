@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>BIO-OPS // Beta v0.9.13</title>
+  <title>BIO-OPS // Beta v0.9.14</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
@@ -380,7 +380,7 @@
   <header>
     <div class="brand">
       <img src="icons/icon-192.png" alt="Bio-Ops" class="brand-icon" />
-      <span>BIO-OPS // BETA v0.9.13</span>
+      <span>BIO-OPS // BETA v0.9.14</span>
     </div>
     <div class="actions">
       <button id="btnOpenCloudModal" class="primary">Log-In</button>
@@ -1355,8 +1355,7 @@
           }
         };
       });
-      const firstActive = nav.querySelector('.side-btn.active') || nav.querySelector('.side-btn');
-      if (firstActive) switchSidebarSub(navId, firstActive.dataset.sub);
+      // A renderização inicial da subdivisão agora roda com segurança dentro de initAll()
     }
     wireSidebar('subnav-protocolos');
     wireSidebar('subnav-treino');
@@ -1551,10 +1550,10 @@
       active.days = active.days.filter(d => d.id !== dayId);
       saveState(); renderWorkouts(); renderProgression();
     };
-    let reorderDraftDays = null;
-    let activeConjugateGroupId = null;
+    var reorderDraftDays = null;
+    var activeConjugateGroupId = null;
 
-    let conjugateModeAction = 'new'; // 'new' | 'update'
+    var conjugateModeAction = 'new'; // 'new' | 'update'
 
     function getDayConjugateGroups(day) {
       const groups = [];
@@ -2220,6 +2219,7 @@
     }
 
     function syncAllCompoundSelects() {
+      if (typeof STANDARD_COMPOUNDS === 'undefined') return;
       const invVal = document.getElementById('invName')?.value || STANDARD_COMPOUNDS[0];
       populateCompoundSelect('invName', invVal);
       populateCompoundSelect('editInvName', STANDARD_COMPOUNDS[0]);
@@ -2749,6 +2749,8 @@
     };
     document.getElementById('btnCloudPush').onclick = () => cloudPush(false);
     document.getElementById('btnCloudPull').onclick = () => cloudPull(true);
+    function renderGoalSection() { if (typeof renderAdherence === 'function') { try { renderAdherence(); } catch(e){} } }
+    function renderHealth() {}
     function initAll() {
       syncAllCompoundSelects();
       applyTheme(); renderProtocols(); calcDilution(); renderWorkouts(); renderProgression(); renderDiet(); renderInventory(); renderHealth(); renderGoalSection();
@@ -2778,7 +2780,7 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=0.9.13').then(reg => reg.update().catch(() => {})).catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=0.9.14').then(reg => reg.update().catch(() => {})).catch(() => {});
       });
     }
 
