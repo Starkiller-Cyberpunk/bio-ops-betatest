@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BIO-OPS // Beta v0.7</title>
+  <title>BIO-OPS // Beta v0.8.1</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
@@ -134,9 +134,14 @@
     .day-chip input { width: auto; margin: 0; }
     .spot-map-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: start; }
     .svg-box { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
-    .map-spot { cursor: pointer; fill: rgba(0,229,255,0.28); stroke: var(--accent); stroke-width: 2; transition: 0.15s; }
-    .map-spot.sc { fill: rgba(168,85,247,0.28); stroke: var(--accent-2); }
-    .map-spot:hover, .map-spot.selected { fill: rgba(16,185,129,0.55); stroke: var(--ok); }
+    .muscle-fiber { stroke: rgba(255,255,255,0.22); stroke-width: 1; fill: none; pointer-events: none; }
+    body.theme-clean .muscle-fiber { stroke: rgba(15,23,42,0.18); }
+    .muscle-body { fill: rgba(220,38,38,0.18); stroke: rgba(239,68,68,0.45); stroke-width: 1.2; transition: 0.15s; }
+    .muscle-body:hover { fill: rgba(220,38,38,0.28); }
+    .map-spot { cursor: pointer; fill: rgba(0,229,255,0.34); stroke: var(--accent); stroke-width: 2; transition: 0.15s; }
+    .map-spot.sc { fill: rgba(168,85,247,0.34); stroke: var(--accent-2); }
+    .map-spot:hover, .map-spot.selected { fill: rgba(16,185,129,0.65); stroke: var(--ok); stroke-width: 2.5; }
+    .spot-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
     .chart-box {
       background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
       padding: 14px; margin: 12px 0; box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
@@ -165,7 +170,7 @@
   <header>
     <div class="brand">
       <img src="icons/icon-192.png" alt="Bio-Ops" class="brand-icon" />
-      <span>BIO-OPS // BETA v0.7</span>
+      <span>BIO-OPS // BETA v0.8.1</span>
     </div>
     <div class="actions">
       <span id="authStatusBadge" class="badge">Modo Local</span>
@@ -286,59 +291,101 @@
 
         <!-- (iii) Mapa de Aplicação -->
         <div id="sub-proto-map" class="card hidden">
-          <h2>Mapa Visual de Locais de Aplicação</h2>
-          <p class="muted">
+          <h2>Mapa Anatômico de Aplicação (Sentido das Fibras Musculares)</h2>
+          <div class="spot-legend">
             <span class="badge accent">Ciano = Intramuscular (IM)</span>
             <span class="badge sc">Roxo = Subcutâneo (SC)</span>
-            — Clique em qualquer região para ver o guia passo a passo e o <strong>limite médico de volume</strong> indicado.
-          </p>
-          <div class="spot-map-grid" style="margin-top:12px;">
+            <span class="badge warn">Linhas internas = sentido das fibras</span>
+          </div>
+          <div class="spot-map-grid">
             <div class="svg-box">
-              <div class="muted" style="margin-bottom:6px;">Vista Frontal</div>
-              <svg viewBox="0 0 200 320" width="190" height="300">
-                <circle cx="100" cy="36" r="22" fill="none" stroke="currentColor" opacity="0.35"/>
-                <rect x="65" y="64" width="70" height="106" rx="14" fill="none" stroke="currentColor" opacity="0.35"/>
-                <rect x="70" y="176" width="26" height="118" rx="10" fill="none" stroke="currentColor" opacity="0.35"/>
-                <rect x="104" y="176" width="26" height="118" rx="10" fill="none" stroke="currentColor" opacity="0.35"/>
-                <rect x="42" y="72" width="18" height="86" rx="8" fill="none" stroke="currentColor" opacity="0.35"/>
-                <rect x="140" y="72" width="18" height="86" rx="8" fill="none" stroke="currentColor" opacity="0.35"/>
-                <!-- IM -->
-                <circle class="map-spot" data-spot="deltoide" cx="51" cy="84" r="11"/>
-                <circle class="map-spot" data-spot="deltoide" cx="149" cy="84" r="11"/>
-                <circle class="map-spot" data-spot="ventrogluteo" cx="68" cy="166" r="9"/>
-                <circle class="map-spot" data-spot="ventrogluteo" cx="132" cy="166" r="9"/>
-                <ellipse class="map-spot" data-spot="vasto_lateral" cx="76" cy="230" rx="7" ry="20"/>
-                <ellipse class="map-spot" data-spot="vasto_lateral" cx="124" cy="230" rx="7" ry="20"/>
-                <!-- SC -->
-                <circle class="map-spot sc" data-spot="abdomen" cx="88" cy="134" r="9"/>
-                <circle class="map-spot sc" data-spot="abdomen" cx="112" cy="134" r="9"/>
-                <ellipse class="map-spot sc" data-spot="coxa_sc" cx="86" cy="212" rx="6" ry="12"/>
-                <ellipse class="map-spot sc" data-spot="coxa_sc" cx="114" cy="212" rx="6" ry="12"/>
+              <div class="muted" style="margin-bottom:6px;"><strong>Vista Frontal</strong></div>
+              <svg viewBox="0 0 220 340" width="210" height="325">
+                <defs>
+                  <linearGradient id="muscleGradF" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#ef4444" stop-opacity="0.32"/>
+                    <stop offset="100%" stop-color="#7f1d1d" stop-opacity="0.18"/>
+                  </linearGradient>
+                </defs>
+                <!-- Head & Neck -->
+                <circle cx="110" cy="30" r="19" fill="none" stroke="currentColor" opacity="0.3"/>
+                <rect x="102" y="49" width="16" height="14" rx="4" fill="url(#muscleGradF)" stroke="rgba(239,68,68,0.35)"/>
+                <!-- Deltoids (left/right) -->
+                <path class="muscle-body" d="M74,62 C52,66 44,86 48,108 C56,112 68,106 74,94 Z"/>
+                <path class="muscle-body" d="M146,62 C168,66 176,86 172,108 C164,112 152,106 146,94 Z"/>
+                <path class="muscle-fiber" d="M68,68 Q56,82 54,102 M63,66 Q51,82 50,104 M72,72 Q62,84 60,99"/>
+                <path class="muscle-fiber" d="M152,68 Q164,82 166,102 M157,66 Q169,82 170,104 M148,72 Q158,84 160,99"/>
+                <!-- Pectorals -->
+                <path class="muscle-body" d="M75,64 L108,64 L108,100 Q92,106 75,98 Z"/>
+                <path class="muscle-body" d="M145,64 L112,64 L112,100 Q128,106 145,98 Z"/>
+                <path class="muscle-fiber" d="M78,72 L106,76 M78,80 L106,83 M78,89 L106,91"/>
+                <path class="muscle-fiber" d="M142,72 L114,76 M142,80 L114,83 M142,89 L114,91"/>
+                <!-- Core / Rectus Abdominis & Obliques -->
+                <path class="muscle-body" d="M84,104 L136,104 L132,166 L88,166 Z"/>
+                <path class="muscle-fiber" d="M110,105 L110,165 M86,120 L134,120 M87,136 L133,136 M88,151 L132,151"/>
+                <!-- Quads (Vastus Lateralis + Rectus Femoris) -->
+                <path class="muscle-body" d="M76,174 C68,210 70,256 78,284 L96,284 L98,176 Z"/>
+                <path class="muscle-body" d="M144,174 C152,210 150,256 142,284 L124,284 L122,176 Z"/>
+                <path class="muscle-fiber" d="M82,182 Q78,225 84,274 M88,180 Q86,225 90,276"/>
+                <path class="muscle-fiber" d="M138,182 Q142,225 136,274 M132,180 Q134,225 130,276"/>
+                <!-- Arms / Biceps -->
+                <path class="muscle-body" d="M46,112 C40,130 42,152 48,168 L62,164 C64,148 64,126 60,112 Z"/>
+                <path class="muscle-body" d="M174,112 C180,130 178,152 172,168 L158,164 C156,148 156,126 160,112 Z"/>
+                <!-- IM Spots -->
+                <circle class="map-spot" data-spot="deltoide" cx="56" cy="86" r="9"/>
+                <circle class="map-spot" data-spot="deltoide" cx="164" cy="86" r="9"/>
+                <circle class="map-spot" data-spot="ventrogluteo" cx="72" cy="172" r="8"/>
+                <circle class="map-spot" data-spot="ventrogluteo" cx="148" cy="172" r="8"/>
+                <ellipse class="map-spot" data-spot="vasto_lateral" cx="78" cy="232" rx="6.5" ry="18"/>
+                <ellipse class="map-spot" data-spot="vasto_lateral" cx="142" cy="232" rx="6.5" ry="18"/>
+                <!-- SC Spots -->
+                <circle class="map-spot sc" data-spot="abdomen" cx="96" cy="138" r="8"/>
+                <circle class="map-spot sc" data-spot="abdomen" cx="124" cy="138" r="8"/>
+                <ellipse class="map-spot sc" data-spot="coxa_sc" cx="94" cy="208" rx="5.5" ry="11"/>
+                <ellipse class="map-spot sc" data-spot="coxa_sc" cx="126" cy="208" rx="5.5" ry="11"/>
               </svg>
             </div>
+
             <div class="svg-box">
-              <div class="muted" style="margin-bottom:6px;">Vista Posterior</div>
-              <svg viewBox="0 0 200 320" width="190" height="300">
-                <circle cx="100" cy="36" r="22" fill="none" stroke="currentColor" opacity="0.35"/>
-                <rect x="65" y="64" width="70" height="106" rx="14" fill="none" stroke="currentColor" opacity="0.35"/>
-                <rect x="70" y="176" width="26" height="118" rx="10" fill="none" stroke="currentColor" opacity="0.35"/>
-                <rect x="104" y="176" width="26" height="118" rx="10" fill="none" stroke="currentColor" opacity="0.35"/>
-                <rect x="42" y="72" width="18" height="86" rx="8" fill="none" stroke="currentColor" opacity="0.35"/>
-                <rect x="140" y="72" width="18" height="86" rx="8" fill="none" stroke="currentColor" opacity="0.35"/>
-                <!-- IM -->
-                <circle class="map-spot" data-spot="deltoide" cx="51" cy="84" r="11"/>
-                <circle class="map-spot" data-spot="deltoide" cx="149" cy="84" r="11"/>
-                <circle class="map-spot" data-spot="dorsogluteo" cx="84" cy="162" r="11"/>
-                <circle class="map-spot" data-spot="dorsogluteo" cx="116" cy="162" r="11"/>
-                <!-- SC -->
-                <circle class="map-spot sc" data-spot="braco_sc" cx="51" cy="118" r="8"/>
-                <circle class="map-spot sc" data-spot="braco_sc" cx="149" cy="118" r="8"/>
-                <circle class="map-spot sc" data-spot="flanco_sc" cx="72" cy="136" r="8"/>
-                <circle class="map-spot sc" data-spot="flanco_sc" cx="128" cy="136" r="8"/>
-                <circle class="map-spot sc" data-spot="gluteo_sup_sc" cx="84" cy="142" r="7"/>
-                <circle class="map-spot sc" data-spot="gluteo_sup_sc" cx="116" cy="142" r="7"/>
+              <div class="muted" style="margin-bottom:6px;"><strong>Vista Posterior</strong></div>
+              <svg viewBox="0 0 220 340" width="210" height="325">
+                <!-- Head & Neck -->
+                <circle cx="110" cy="30" r="19" fill="none" stroke="currentColor" opacity="0.3"/>
+                <rect x="102" y="49" width="16" height="14" rx="4" fill="url(#muscleGradF)" stroke="rgba(239,68,68,0.35)"/>
+                <!-- Traps & Upper Back / Lats -->
+                <path class="muscle-body" d="M74,64 L110,56 L146,64 L138,142 L82,142 Z"/>
+                <path class="muscle-fiber" d="M110,58 L110,140 M82,76 L110,92 M138,76 L110,92 M84,96 L110,112 M136,96 L110,112 M86,118 L110,130 M134,118 L110,130"/>
+                <!-- Posterior Delts -->
+                <path class="muscle-body" d="M74,62 C52,66 44,86 48,108 C56,112 68,106 74,94 Z"/>
+                <path class="muscle-body" d="M146,62 C168,66 176,86 172,108 C164,112 152,106 146,94 Z"/>
+                <path class="muscle-fiber" d="M68,68 Q56,82 54,102 M152,68 Q164,82 166,102"/>
+                <!-- Glutes -->
+                <path class="muscle-body" d="M76,144 L109,144 L109,192 Q86,198 72,182 Q70,162 76,144 Z"/>
+                <path class="muscle-body" d="M144,144 L111,144 L111,192 Q134,198 148,182 Q150,162 144,144 Z"/>
+                <path class="muscle-fiber" d="M80,152 Q92,166 106,174 M76,166 Q90,178 106,184"/>
+                <path class="muscle-fiber" d="M140,152 Q128,166 114,174 M144,166 Q130,178 114,184"/>
+                <!-- Hamstrings -->
+                <path class="muscle-body" d="M74,196 L104,196 L100,284 L78,284 Z"/>
+                <path class="muscle-body" d="M146,196 L116,196 L120,284 L142,284 Z"/>
+                <path class="muscle-fiber" d="M86,200 L86,280 M94,200 L92,280 M134,200 L134,280 M126,200 L128,280"/>
+                <!-- Triceps -->
+                <path class="muscle-body" d="M46,112 C40,130 42,152 48,168 L62,164 C64,148 64,126 60,112 Z"/>
+                <path class="muscle-body" d="M174,112 C180,130 178,152 172,168 L158,164 C156,148 156,126 160,112 Z"/>
+                <!-- IM Spots -->
+                <circle class="map-spot" data-spot="deltoide" cx="56" cy="86" r="9"/>
+                <circle class="map-spot" data-spot="deltoide" cx="164" cy="86" r="9"/>
+                <circle class="map-spot" data-spot="dorsogluteo" cx="88" cy="164" r="10"/>
+                <circle class="map-spot" data-spot="dorsogluteo" cx="132" cy="164" r="10"/>
+                <!-- SC Spots -->
+                <circle class="map-spot sc" data-spot="braco_sc" cx="53" cy="128" r="7.5"/>
+                <circle class="map-spot sc" data-spot="braco_sc" cx="167" cy="128" r="7.5"/>
+                <circle class="map-spot sc" data-spot="flanco_sc" cx="80" cy="138" r="7.5"/>
+                <circle class="map-spot sc" data-spot="flanco_sc" cx="140" cy="138" r="7.5"/>
+                <circle class="map-spot sc" data-spot="gluteo_sup_sc" cx="92" cy="147" r="6.5"/>
+                <circle class="map-spot sc" data-spot="gluteo_sup_sc" cx="128" cy="147" r="6.5"/>
               </svg>
             </div>
+
             <div class="card" style="background:var(--panel-2);">
               <h3 id="spotGuideTitle">Selecione um local no mapa</h3>
               <p class="muted" id="spotGuideRoute" style="margin:4px 0;">Via recomendada: —</p>
@@ -347,6 +394,7 @@
             </div>
           </div>
         </div>
+
         <!-- (iv) Plotter Farmacocinético -->
         <div id="sub-proto-plotter" class="content-stack hidden">
           <div class="card">
@@ -673,7 +721,17 @@
       <p class="muted">Entre com o Google para sincronizar seus protocolos, treinos, dieta, estoque e metas entre PC e celular.</p>
 
       <div id="authLoggedOutBox" class="subcard">
-        <button class="primary" style="width:100%;" id="btnGoogleLogin">Entrar com Google</button>
+        <h4>Acesso com E-mail e Senha</h4>
+        <label>E-mail</label>
+        <input id="authEmail" type="email" placeholder="seu@email.com" />
+        <label>Senha (mínimo 6 caracteres)</label>
+        <input id="authPassword" type="password" placeholder="••••••••" />
+        <div class="row-actions" style="margin-top:10px;">
+          <button class="primary" id="btnEmailSignIn" style="flex:1;">Entrar</button>
+          <button class="ok" id="btnEmailSignUp" style="flex:1;">Criar Conta</button>
+        </div>
+        <div class="muted" style="text-align:center;margin:10px 0;">— ou —</div>
+        <button style="width:100%;" id="btnGoogleLogin">Entrar com Google</button>
       </div>
 
       <div id="authLoggedInBox" class="subcard hidden">
@@ -701,7 +759,7 @@
   <div class="toast hidden" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'bio_ops_beta_state_v07';
+    const STORAGE_KEY = 'bio_ops_beta_state_v081';
     const SPOT_GUIDES = {
       deltoide: {
         title: 'Deltóide Lateral (Ombro)',
@@ -1773,14 +1831,23 @@
 
 
     // Supabase Cloud Auth + Sync (Google OAuth)
-    const SB_CFG_KEY = 'bio_ops_supabase_cfg_v07';
+    const SB_CFG_KEY = 'bio_ops_supabase_cfg_v08';
+    const DEFAULT_SB_URL = 'https://hkimzaujleqbppoucapf.supabase.co';
+    const DEFAULT_SB_KEY = 'sb_publishable_27YqMkZdTrinWEBP2LCZIg_Tplsa71Q';
     let sbClient = null;
     let sbUser = null;
     let cloudSyncTimer = null;
 
     function loadSbConfig() {
-      try { return JSON.parse(localStorage.getItem(SB_CFG_KEY) || '{}'); }
-      catch { return {}; }
+      try {
+        const saved = JSON.parse(localStorage.getItem(SB_CFG_KEY) || '{}');
+        return {
+          url: (saved.url || DEFAULT_SB_URL).replace(/\/rest\/v1\/?$/i, ''),
+          key: saved.key || DEFAULT_SB_KEY
+        };
+      } catch {
+        return { url: DEFAULT_SB_URL, key: DEFAULT_SB_KEY };
+      }
     }
     function saveSbConfig(cfg) {
       localStorage.setItem(SB_CFG_KEY, JSON.stringify(cfg));
@@ -1872,11 +1939,30 @@
     document.getElementById('btnOpenCloudModal').onclick = () => document.getElementById('cloudModal').classList.remove('hidden');
     document.getElementById('btnCloseCloudModal').onclick = () => document.getElementById('cloudModal').classList.add('hidden');
     document.getElementById('btnSaveSbConfig').onclick = async () => {
-      const url = document.getElementById('sbUrl').value.trim();
+      const url = document.getElementById('sbUrl').value.trim().replace(/\/rest\/v1\/?$/i, '');
       const key = document.getElementById('sbKey').value.trim();
       saveSbConfig({ url, key });
       await initSupabase();
       toast('Configuração Supabase salva.');
+    };
+    document.getElementById('btnEmailSignIn').onclick = async () => {
+      if (!sbClient) { toast('Configuração Supabase ausente.'); return; }
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      if (!email || !password) { toast('Preencha e-mail e senha.'); return; }
+      const { error } = await sbClient.auth.signInWithPassword({ email, password });
+      if (error) { toast('Erro ao entrar: ' + error.message); return; }
+      toast('Login realizado!');
+    };
+    document.getElementById('btnEmailSignUp').onclick = async () => {
+      if (!sbClient) { toast('Configuração Supabase ausente.'); return; }
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      if (!email || password.length < 6) { toast('Use e-mail válido e senha com 6+ caracteres.'); return; }
+      const { data, error } = await sbClient.auth.signUp({ email, password });
+      if (error) { toast('Erro ao criar conta: ' + error.message); return; }
+      if (data?.session) toast('Conta criada e conectada!');
+      else toast('Conta criada! Verifique seu e-mail para confirmar (ou desative confirmação no Supabase).');
     };
     document.getElementById('btnGoogleLogin').onclick = async () => {
       if (!sbClient) { toast('Salve a URL e Anon Key do Supabase primeiro.'); return; }

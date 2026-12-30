@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bio-ops-beta-v0.7';
+const CACHE_NAME = 'bio-ops-beta-v0.8.1';
 const ASSETS = [
   './',
   './index.html',
