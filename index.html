@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BIO-OPS // Beta v0.9.2</title>
+  <title>BIO-OPS // Beta v0.9.3</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
@@ -214,7 +214,7 @@
   <header>
     <div class="brand">
       <img src="icons/icon-192.png" alt="Bio-Ops" class="brand-icon" />
-      <span>BIO-OPS // BETA v0.9.2</span>
+      <span>BIO-OPS // BETA v0.9.3</span>
     </div>
     <div class="actions">
       <button id="btnOpenCloudModal" class="primary">Log-In</button>
@@ -323,14 +323,14 @@
             <div><label>Massa total no frasco (mg)</label><input id="vialMg" type="number" step="0.1" value="5" /></div>
             <div><label>Água bacteriostática (mL)</label><input id="waterMl" type="number" step="0.1" value="2" /></div>
           </div>
-          <div class="grid-2">
-            <div><label>Dose desejada (mcg)</label><input id="doseMcg" type="number" step="10" value="250" /></div>
-            <div><label>Seringa (UI por mL)</label><input id="syringeUi" type="number" value="100" /></div>
+          <div>
+            <label>Dose desejada (mcg)</label>
+            <input id="doseMcg" type="number" step="10" value="250" />
           </div>
           <div class="kpi-row" style="margin-top:14px;">
             <div class="kpi"><div class="muted">Concentração (mg/mL)</div><div class="val" id="outConc">2.50</div></div>
             <div class="kpi"><div class="muted">Volume (mL)</div><div class="val" id="outMl">0.10</div></div>
-            <div class="kpi"><div class="muted">Unidades (UI)</div><div class="val" id="outUi">10</div></div>
+            <div class="kpi"><div class="muted">Unidades (UI • 100/mL)</div><div class="val" id="outUi">10</div></div>
           </div>
         </div>
 
@@ -434,28 +434,47 @@
         <!-- (iv) Plotter Farmacocinético Independente -->
         <div id="sub-proto-plotter" class="content-stack hidden">
           <div class="card">
-            <h2>Plotter Farmacocinético Independente (Modelo Bateman)</h2>
-            <p class="muted">Simulador independente de acúmulo e decaimento sérico (referência de compostos com meias-vidas padrão). Adicione um ou mais compostos para visualizar a curva combinada.</p>
+            <h2>Plotter Farmacocinético (Modelo Bateman • mg &amp; ng/dL)</h2>
+            <p class="muted">Simulador independente de acúmulo e decaimento sérico. Inclui estimativa em <strong>ng/dL</strong> (referência populacional para ésteres de testosterona, ajustada por meia-vida) e pós-ciclo.</p>
+
             <div class="grid-4">
+              <div><label>Início do Gráfico</label><input id="pkStartDate" type="date" value="2026-09-28" /></div>
+              <div><label>Semanas Totais (Ciclo)</label><input id="pkTotalWeeks" type="number" value="24" min="4" max="52" /></div>
+              <div><label>Pós-ciclo / Cauda (sem)</label><input id="pkTailWeeks" type="number" value="4" min="0" max="16" /></div>
               <div>
-                <label>Composto (Biblioteca PK)</label>
-                <select id="pkCompoundSelect"></select>
+                <label>Exibição no Gráfico</label>
+                <select id="pkDisplayUnit">
+                  <option value="ngdl" selected>Concentração (ng/dL)</option>
+                  <option value="mg">Massa Ativa (mg)</option>
+                </select>
               </div>
-              <div><label>Dose por aplicação (mg)</label><input id="pkDose" type="number" step="1" value="125" /></div>
-              <div><label>Intervalo entre doses (dias)</label><input id="pkInterval" type="number" step="0.5" value="3.5" /></div>
-              <div><label>Duração (semanas)</label><input id="pkWeeks" type="number" value="12" /></div>
             </div>
-            <div class="row-actions" style="margin-top:10px;">
-              <button class="primary" id="btnAddPkEntry">Adicionar ao Gráfico</button>
-              <button class="danger" id="btnClearPkEntries">Limpar Gráfico</button>
+
+            <div class="subcard">
+              <h4>Adicionar Composto</h4>
+              <div class="grid-4">
+                <div><label>Composto (Biblioteca PK)</label><select id="pkCompoundSelect"></select></div>
+                <div><label>Dose / aplicação (mg)</label><input id="pkDose" type="number" step="1" value="125" /></div>
+                <div><label>Intervalo (dias)</label><input id="pkInterval" type="number" step="0.5" value="5" /></div>
+                <div><label>Início (Semana)</label><input id="pkStartWeek" type="number" value="1" min="1" /></div>
+              </div>
+              <div class="grid-4">
+                <div><label>Duração (semanas)</label><input id="pkWeeks" type="number" value="24" min="1" /></div>
+                <div><label>Meia-vida t½ (dias)</label><input id="pkCustomHl" type="number" step="0.1" value="6.6" /></div>
+                <div style="display:flex;align-items:end;"><button class="primary" style="width:100%;" id="btnAddPkEntry">Adicionar ao Gráfico</button></div>
+                <div style="display:flex;align-items:end;"><button class="danger" style="width:100%;" id="btnClearPkEntries">Limpar Gráfico</button></div>
+              </div>
             </div>
+
             <div class="chart-box">
               <canvas id="plotterCanvas"></canvas>
             </div>
             <div class="kpi-row" id="plotterKpis"></div>
             <div class="table-wrap" style="margin-top:12px;">
               <table id="plotterSummaryTable">
-                <thead><tr><th>Composto</th><th>Dose</th><th>A cada (dias)</th><th>Duração</th><th>Total / sem</th><th>Meia-vida (t½)</th><th>Ação</th></tr></thead>
+                <thead>
+                  <tr><th>Composto</th><th>Dose</th><th>Intervalo</th><th>Período</th><th>Total / sem</th><th>t½ (d)</th><th>Est. ng/dL (SS)</th><th>Ação</th></tr>
+                </thead>
                 <tbody></tbody>
               </table>
             </div>
@@ -1170,13 +1189,13 @@
       const mg = parseFloat(document.getElementById('vialMg').value) || 0;
       const ml = parseFloat(document.getElementById('waterMl').value) || 1;
       const mcg = parseFloat(document.getElementById('doseMcg').value) || 0;
-      const ui = parseFloat(document.getElementById('syringeUi').value) || 100;
+      const ui = 100; // Padrão fixo: seringa de 100 UI/mL
       const conc = mg / ml; const volMl = conc > 0 ? (mcg / 1000) / conc : 0;
       document.getElementById('outConc').textContent = conc.toFixed(2);
       document.getElementById('outMl').textContent = volMl.toFixed(2);
       document.getElementById('outUi').textContent = Math.round(volMl * ui);
     }
-    ['vialMg','waterMl','doseMcg','syringeUi'].forEach(id => document.getElementById(id).addEventListener('input', calcDilution));
+    ['vialMg','waterMl','doseMcg'].forEach(id => document.getElementById(id).addEventListener('input', calcDilution));
 
     // 1(iii) Mapa de aplicação
     document.querySelectorAll('.map-spot').forEach(el => {
@@ -1877,31 +1896,37 @@
       };
     }
 
-    // Plotter Farmacocinético Independente (Biblioteca PK)
+    // Plotter Farmacocinético Independente (Biblioteca PK + Conversão ng/dL)
+    // ngdlPerMgDay: fator empírico aproximado de conversão de massa ativa liberada/dia (mg/dia) -> concentração sérica estimada (ng/dL)
+    // Para testosterona, ~15–20 mg/dia (≈105–140 mg/sem de éster base) costuma situar-se próximo a ~800–1000 ng/dL em adultos.
     const PK_LIBRARY = [
-      { id: 'test_enant', name: 'Testosterona Enantato', hl: 6.6 },
-      { id: 'test_cipio', name: 'Testosterona Cipionato', hl: 7.5 },
-      { id: 'test_propi', name: 'Testosterona Propionato', hl: 0.8 },
-      { id: 'test_undec', name: 'Testosterona Undecanoato', hl: 20.9 },
-      { id: 'nand_deca', name: 'Nandrolona Decanoato (Deca)', hl: 12.0 },
-      { id: 'nand_npp', name: 'Nandrolona Fenilpropionato (NPP)', hl: 2.7 },
-      { id: 'mast_prop', name: 'Masteron Propionato', hl: 0.8 },
-      { id: 'mast_enant', name: 'Masteron Enantato', hl: 6.0 },
-      { id: 'primo_enant', name: 'Primobolan Enantato', hl: 7.0 },
-      { id: 'bold_undec', name: 'Boldenona Undecilenato', hl: 14.0 },
-      { id: 'tremb_ace', name: 'Trembolona Acetato', hl: 1.0 },
-      { id: 'tremb_enant', name: 'Trembolona Enantato', hl: 7.0 },
-      { id: 'oxand', name: 'Oxandrolona (oral)', hl: 0.38 },
-      { id: 'stano', name: 'Stanozolol (oral)', hl: 0.38 }
+      { id: 'test_enant', name: 'Testosterona Enantato', hl: 6.6, factor: 55 },
+      { id: 'test_cipio', name: 'Testosterona Cipionato', hl: 7.5, factor: 55 },
+      { id: 'test_propi', name: 'Testosterona Propionato', hl: 0.8, factor: 62 },
+      { id: 'test_undec', name: 'Testosterona Undecanoato', hl: 20.9, factor: 48 },
+      { id: 'nand_deca', name: 'Nandrolona Decanoato (Deca)', hl: 12.0, factor: 45 },
+      { id: 'nand_npp', name: 'Nandrolona Fenilpropionato (NPP)', hl: 2.7, factor: 50 },
+      { id: 'mast_prop', name: 'Masteron Propionato', hl: 0.8, factor: 50 },
+      { id: 'mast_enant', name: 'Masteron Enantato', hl: 6.0, factor: 48 },
+      { id: 'primo_enant', name: 'Primobolan Enantato', hl: 7.0, factor: 45 },
+      { id: 'bold_undec', name: 'Boldenona Undecilenato', hl: 14.0, factor: 42 },
+      { id: 'tremb_ace', name: 'Trembolona Acetato', hl: 1.0, factor: 60 },
+      { id: 'tremb_enant', name: 'Trembolona Enantato', hl: 7.0, factor: 52 },
+      { id: 'oxand', name: 'Oxandrolona (oral)', hl: 0.38, factor: 35 },
+      { id: 'stano', name: 'Stanozolol (oral)', hl: 0.38, factor: 35 }
     ];
     let pkEntries = [
-      { id: 'pk_init', compId: 'test_enant', name: 'Testosterona Enantato', hl: 6.6, dose: 125, interval: 3.5, weeks: 12 }
+      { id: 'pk_init', compId: 'test_enant', name: 'Testosterona Enantato', hl: 6.6, factor: 55, dose: 125, interval: 5, startWeek: 1, weeks: 24 }
     ];
 
     function initPkSelect() {
       const sel = document.getElementById('pkCompoundSelect');
-      if (!sel) return;
+      if (!sel || sel.options.length > 0) return;
       sel.innerHTML = PK_LIBRARY.map(p => `<option value="${p.id}">${p.name} (t½ ${p.hl}d)</option>`).join('');
+      sel.onchange = () => {
+        const meta = PK_LIBRARY.find(p => p.id === sel.value);
+        if (meta) document.getElementById('pkCustomHl').value = meta.hl;
+      };
     }
     const btnAddPk = document.getElementById('btnAddPkEntry');
     if (btnAddPk) {
@@ -1910,73 +1935,91 @@
         const meta = PK_LIBRARY.find(p => p.id === compId) || PK_LIBRARY[0];
         const dose = parseFloat(document.getElementById('pkDose').value) || 0;
         const interval = Math.max(parseFloat(document.getElementById('pkInterval').value) || 1, 0.5);
+        const startWeek = Math.max(parseInt(document.getElementById('pkStartWeek').value, 10) || 1, 1);
         const weeks = Math.max(parseInt(document.getElementById('pkWeeks').value, 10) || 8, 1);
+        const hl = Math.max(parseFloat(document.getElementById('pkCustomHl').value) || meta.hl, 0.2);
         if (dose <= 0) { toast('Informe uma dose válida.'); return; }
-        pkEntries.push({ id: 'pk_' + Date.now(), compId, name: meta.name, hl: meta.hl, dose, interval, weeks });
+        pkEntries.push({ id: 'pk_' + Date.now(), compId, name: meta.name, hl, factor: meta.factor, dose, interval, startWeek, weeks });
         renderPlotter();
         toast('Composto adicionado ao Plotter.');
       };
     }
     const btnClearPk = document.getElementById('btnClearPkEntries');
-    if (btnClearPk) {
-      btnClearPk.onclick = () => { pkEntries = []; renderPlotter(); };
-    }
-    window.removePkEntry = (id) => {
-      pkEntries = pkEntries.filter(e => e.id !== id);
-      renderPlotter();
-    };
+    if (btnClearPk) btnClearPk.onclick = () => { pkEntries = []; renderPlotter(); };
+    ['pkTotalWeeks','pkTailWeeks','pkDisplayUnit','pkStartDate'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', renderPlotter);
+    });
+    window.removePkEntry = (id) => { pkEntries = pkEntries.filter(e => e.id !== id); renderPlotter(); };
 
     function renderPlotter() {
       initPkSelect();
-      const tbody = document.querySelector('#plotterSummaryTable tbody');
-      if (tbody) {
-        tbody.innerHTML = pkEntries.map(e => {
-          const wkMg = e.dose * (7 / e.interval);
-          return `<tr>
-            <td><strong>${e.name}</strong></td>
-            <td>${e.dose} mg</td>
-            <td>${e.interval} d</td>
-            <td>${e.weeks} sem</td>
-            <td>${wkMg.toFixed(1)} mg/sem</td>
-            <td>${e.hl} d</td>
-            <td><button class="sm danger" onclick="removePkEntry('${e.id}')">Remover</button></td>
-          </tr>`;
-        }).join('');
-      }
-      const maxWeeks = Math.max(...pkEntries.map(e => e.weeks), 12);
+      const totalCycleWeeks = Math.max(parseInt(document.getElementById('pkTotalWeeks')?.value, 10) || 24, 1);
+      const tailWeeks = Math.max(parseInt(document.getElementById('pkTailWeeks')?.value, 10) || 0, 0);
+      const displayUnit = document.getElementById('pkDisplayUnit')?.value || 'ngdl';
+      const maxWeeks = totalCycleWeeks + tailWeeks;
       const totalDays = maxWeeks * 7;
       const step = 0.5;
       const times = [];
       for (let t = 0; t <= totalDays; t += step) times.push(t);
-      const totalSeries = new Array(times.length).fill(0);
+
+      const mgSeries = new Array(times.length).fill(0);
+      const ngdlSeries = new Array(times.length).fill(0);
       let totalWeeklyMg = 0;
 
+      const tbody = document.querySelector('#plotterSummaryTable tbody');
+      const rowsHtml = [];
+
       pkEntries.forEach(e => {
-        totalWeeklyMg += e.dose * (7 / e.interval);
-        const ke = Math.LN2 / Math.max(e.hl, 0.25);
+        const wkMg = e.dose * (7 / e.interval);
+        totalWeeklyMg += wkMg;
+        const ke = Math.LN2 / Math.max(e.hl, 0.2);
         const ka = ke * 5.0;
-        const durDays = e.weeks * 7;
-        for (let d = 0; d <= durDays; d += e.interval) {
+        const startDay = (e.startWeek - 1) * 7;
+        const endDay = startDay + e.weeks * 7;
+        const estSsNgdl = Math.round((wkMg / 7) * (e.factor || 55));
+
+        for (let d = startDay; d <= endDay; d += e.interval) {
           for (let i = 0; i < times.length; i++) {
             const dt = times[i] - d;
             if (dt > 0) {
               const bateman = (ka / (ka - ke)) * (Math.exp(-ke * dt) - Math.exp(-ka * dt));
-              totalSeries[i] += e.dose * bateman;
+              const activeMg = e.dose * bateman;
+              mgSeries[i] += activeMg;
+              // Conversão aproximada de massa ativa -> ng/dL considerando taxa de liberação
+              ngdlSeries[i] += activeMg * ke * (e.factor || 55) * 1.45;
             }
           }
         }
-      });
 
-      const peak = pkEntries.length ? Math.max(...totalSeries, 0) : 0;
-      const tailVal = pkEntries.length ? (totalSeries[totalSeries.length - 1] || 0) : 0;
-      const steady = totalSeries.slice(Math.floor(totalSeries.length * 0.4), Math.floor(totalSeries.length * 0.85));
-      const avgSteady = steady.length ? steady.reduce((a,b) => a+b, 0) / steady.length : 0;
+        rowsHtml.push(`<tr>
+          <td><strong>${e.name}</strong></td>
+          <td>${e.dose} mg</td>
+          <td>a cada ${e.interval} d</td>
+          <td>S${e.startWeek}–S${e.startWeek + e.weeks - 1}</td>
+          <td>${wkMg.toFixed(1)} mg/sem</td>
+          <td>${e.hl} d</td>
+          <td><strong>~${estSsNgdl} ng/dL</strong></td>
+          <td><button class="sm danger" onclick="removePkEntry('${e.id}')">Remover</button></td>
+        </tr>`);
+      });
+      if (tbody) tbody.innerHTML = rowsHtml.join('');
+
+      const activeSeries = displayUnit === 'ngdl' ? ngdlSeries : mgSeries;
+      const peakMg = pkEntries.length ? Math.max(...mgSeries, 0) : 0;
+      const peakNgdl = pkEntries.length ? Math.max(...ngdlSeries, 0) : 0;
+      const tailNgdl = pkEntries.length ? (ngdlSeries[ngdlSeries.length - 1] || 0) : 0;
+      const ssStart = Math.floor(times.length * 0.35);
+      const ssEnd = Math.max(Math.floor((totalCycleWeeks / maxWeeks) * times.length), ssStart + 1);
+      const ssSlice = ngdlSeries.slice(ssStart, ssEnd);
+      const avgSsNgdl = ssSlice.length ? ssSlice.reduce((a,b) => a+b, 0) / ssSlice.length : 0;
+      const minSsNgdl = ssSlice.length ? Math.min(...ssSlice) : 0;
 
       document.getElementById('plotterKpis').innerHTML = `
         <div class="kpi"><div class="muted">Carga Semanal Total</div><div class="val">${totalWeeklyMg.toFixed(1)} mg</div></div>
-        <div class="kpi"><div class="muted">Pico Estimado</div><div class="val">${peak.toFixed(1)} mg</div></div>
-        <div class="kpi"><div class="muted">Média Steady-State</div><div class="val">${avgSteady.toFixed(1)} mg</div></div>
-        <div class="kpi"><div class="muted">Residual Final</div><div class="val">${tailVal.toFixed(1)} mg</div></div>`;
+        <div class="kpi"><div class="muted">Pico Estimado</div><div class="val">${Math.round(peakNgdl)} ng/dL</div><div class="muted">${peakMg.toFixed(1)} mg ativo</div></div>
+        <div class="kpi"><div class="muted">Média Steady-State</div><div class="val">${Math.round(avgSsNgdl)} ng/dL</div><div class="muted">Vale ~${Math.round(minSsNgdl)} ng/dL</div></div>
+        <div class="kpi"><div class="muted">Residual Pós-ciclo</div><div class="val">${Math.round(tailNgdl)} ng/dL</div></div>`;
 
       const canvas = document.getElementById('plotterCanvas');
       if (!canvas) return;
@@ -1989,9 +2032,10 @@
         ctx.fillText('Adicione um composto acima para visualizar a curva.', 24, 135);
         return;
       }
-      const padL = 50, padR = 18, padT = 18, padB = 30;
+      const padL = 62, padR = 18, padT = 18, padB = 30;
       const plotW = w - padL - padR, plotH = h - padT - padB;
-      const maxY = Math.max(peak * 1.15, 1);
+      const maxY = Math.max(...activeSeries, 1) * 1.15;
+      const unitSuffix = displayUnit === 'ngdl' ? ' ng/dL' : ' mg';
 
       ctx.strokeStyle = 'rgba(139,155,180,0.18)';
       ctx.lineWidth = 1;
@@ -1999,13 +2043,23 @@
         const y = padT + (plotH * g) / 4;
         ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
         ctx.fillStyle = mutedCol; ctx.font = '11px Inter, system-ui, sans-serif';
-        ctx.fillText(Math.round(maxY * (1 - g/4)) + 'mg', 4, y + 4);
+        ctx.fillText(Math.round(maxY * (1 - g/4)) + (displayUnit === 'ngdl' ? '' : 'mg'), 6, y + 4);
+      }
+
+      // Vertical dashed line separating cycle end & post-cycle tail
+      if (tailWeeks > 0) {
+        const splitX = padL + (totalCycleWeeks / maxWeeks) * plotW;
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(168,85,247,0.55)';
+        ctx.beginPath(); ctx.moveTo(splitX, padT); ctx.lineTo(splitX, padT + plotH); ctx.stroke();
+        ctx.restore();
       }
 
       const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#00e5ff';
       ctx.strokeStyle = accent; ctx.lineWidth = 2.6; ctx.beginPath();
-      totalSeries.forEach((v, i) => {
-        const x = padL + (i / Math.max(totalSeries.length - 1, 1)) * plotW;
+      activeSeries.forEach((v, i) => {
+        const x = padL + (i / Math.max(activeSeries.length - 1, 1)) * plotW;
         const y = padT + plotH - (v / maxY) * plotH;
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
@@ -2017,6 +2071,7 @@
         const x = padL + (wk / maxWeeks) * plotW;
         ctx.fillText('S' + wk, x - 6, h - 10);
       }
+      ctx.fillText(unitSuffix.trim(), padL + 4, padT + 10);
     }
     // Supabase Cloud Auth + Sync (Google OAuth)
     const SB_CFG_KEY = 'bio_ops_supabase_cfg_v08';
