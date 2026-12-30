@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bio-ops-beta-v0.9.11';
+const CACHE_NAME = 'bio-ops-beta-v0.9.12';
 const ASSETS = [
   './',
   './index.html',
@@ -26,7 +26,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first para HTML e sw.js evitando ficar preso em versão antiga no GitHub Pages
   if (url.pathname.endsWith('/') || url.pathname.endsWith('.html') || url.pathname.includes('sw.js')) {
     event.respondWith(
       fetch(event.request).then((resp) => {

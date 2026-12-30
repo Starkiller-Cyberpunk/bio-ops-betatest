@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>BIO-OPS // Beta v0.9.11</title>
+  <title>BIO-OPS // Beta v0.9.12</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
@@ -380,7 +380,7 @@
   <header>
     <div class="brand">
       <img src="icons/icon-192.png" alt="Bio-Ops" class="brand-icon" />
-      <span>BIO-OPS // BETA v0.9.11</span>
+      <span>BIO-OPS // BETA v0.9.12</span>
     </div>
     <div class="actions">
       <button id="btnOpenCloudModal" class="primary">Log-In</button>
@@ -650,7 +650,7 @@
     </section>
 
     <!-- 2. TREINO E PROGRESSÃO -->
-    <section id="sec-treino" class="section hidden">
+    <section id="tab-treino" class="layout-split hidden">
       <div class="layout-split">
         <button type="button" class="mobile-sub-toggle" data-drawer="subnav-treino"><span>☰ Menu: Treino e Progressão</span><span>▾</span></button>
       <aside class="sidebar" id="subnav-treino">
@@ -1314,33 +1314,54 @@
         btn.classList.add('active');
         const target = btn.dataset.tab;
         document.querySelectorAll('main > section').forEach(sec => sec.classList.toggle('hidden', sec.id !== 'tab-' + target));
-        if (target === 'treino') renderProgression();
+        if (target === 'treino') { renderWorkouts(); renderProgression(); }
         if (target === 'dieta') renderAdherence();
         if (target === 'info') { renderInventory(); renderGoalSection(); }
       };
     });
 
-    // Sidebars
+    // Sidebars (suporta desktop e drawer mobile com animação)
+    function switchSidebarSub(navId, sub) {
+      const nav = document.getElementById(navId);
+      const split = nav?.closest('.layout-split');
+      const stack = split?.querySelector('.content-stack');
+      if (!nav || !stack) return;
+      nav.querySelectorAll('.side-btn').forEach(b => b.classList.toggle('active', b.dataset.sub === sub));
+      const targets = Array.from(stack.children).filter(el => el.id && el.id.startsWith('sub-'));
+      targets.forEach(el => el.classList.toggle('hidden', el.id !== 'sub-' + sub));
+      if (sub === 'train-plan') renderWorkouts();
+      if (sub === 'tr-prog' || sub === 'train-prog') renderProgression();
+      if (sub === 'diet-goals') renderAdherence();
+      if (sub === 'info-stock') renderInventory();
+      if (sub === 'info-goal') renderGoalSection();
+      if (sub === 'proto-plotter') renderPlotter();
+      const toggleBtn = split.querySelector('.mobile-sub-toggle span:first-child');
+      const activeBtn = nav.querySelector('.side-btn.active');
+      if (toggleBtn && activeBtn) {
+        const baseTitle = toggleBtn.textContent.split('•')[0].trim();
+        toggleBtn.textContent = `${baseTitle} • ${activeBtn.textContent.trim()}`;
+      }
+    }
+
     function wireSidebar(navId) {
       const nav = document.getElementById(navId);
       if (!nav) return;
       nav.querySelectorAll('.side-btn').forEach(btn => {
-        btn.onclick = () => {
-          nav.querySelectorAll('.side-btn').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          const sub = btn.dataset.sub;
-          (nav.closest('.layout-split')?.querySelector('.content-stack') || nav.parentElement).querySelectorAll('div[id^="sub-"], .card[id^="sub-"]').forEach(el => {
-            el.classList.toggle('hidden', el.id !== 'sub-' + sub);
-          });
-          if (sub === 'tr-prog' || sub === 'train-prog') renderProgression();
-          if (sub === 'diet-goals') renderAdherence();
-          if (sub === 'info-stock') renderInventory();
-          if (sub === 'info-goal') renderGoalSection();
-          if (sub === 'proto-plotter') renderPlotter();
+        btn.onclick = (e) => {
+          e.preventDefault();
+          switchSidebarSub(navId, btn.dataset.sub);
+          if (window.innerWidth <= 820 && typeof closeAllDrawers === 'function') {
+            closeAllDrawers();
+          }
         };
       });
+      const firstActive = nav.querySelector('.side-btn.active') || nav.querySelector('.side-btn');
+      if (firstActive) switchSidebarSub(navId, firstActive.dataset.sub);
     }
     wireSidebar('subnav-protocolos');
+    wireSidebar('subnav-treino');
+    wireSidebar('subnav-dieta');
+    wireSidebar('subnav-info');
     wireSidebar('subnav-treino');
     wireSidebar('subnav-dieta');
     wireSidebar('subnav-info');
@@ -2728,7 +2749,7 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=0.9.11').then(reg => reg.update().catch(() => {})).catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=0.9.12').then(reg => reg.update().catch(() => {})).catch(() => {});
       });
     }
 
