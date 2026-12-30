@@ -1,9 +1,8 @@
-const CACHE_NAME = 'bio-ops-beta-v0.9.10';
+const CACHE_NAME = 'bio-ops-beta-v0.9.11';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './sw.js',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
@@ -26,14 +25,24 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((resp) => {
+
+  // Network-first para HTML e sw.js evitando ficar preso em versão antiga no GitHub Pages
+  if (url.pathname.endsWith('/') || url.pathname.endsWith('.html') || url.pathname.includes('sw.js')) {
+    event.respondWith(
+      fetch(event.request).then((resp) => {
         const copy = resp.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
         return resp;
-      }).catch(() => caches.match('./index.html'));
-    })
+      }).catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(event.request).then((cached) => cached || fetch(event.request).then((resp) => {
+      const copy = resp.clone();
+      caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+      return resp;
+    }))
   );
 });

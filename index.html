@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>BIO-OPS // Beta v0.9.10</title>
+  <title>BIO-OPS // Beta v0.9.11</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
@@ -380,7 +380,7 @@
   <header>
     <div class="brand">
       <img src="icons/icon-192.png" alt="Bio-Ops" class="brand-icon" />
-      <span>BIO-OPS // BETA v0.9.10</span>
+      <span>BIO-OPS // BETA v0.9.11</span>
     </div>
     <div class="actions">
       <button id="btnOpenCloudModal" class="primary">Log-In</button>
@@ -1329,10 +1329,10 @@
           nav.querySelectorAll('.side-btn').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
           const sub = btn.dataset.sub;
-          nav.parentElement.querySelectorAll('.content-stack > div[id^="sub-"], .content-stack > .card[id^="sub-"]').forEach(el => {
+          (nav.closest('.layout-split')?.querySelector('.content-stack') || nav.parentElement).querySelectorAll('div[id^="sub-"], .card[id^="sub-"]').forEach(el => {
             el.classList.toggle('hidden', el.id !== 'sub-' + sub);
           });
-          if (sub === 'tr-prog') renderProgression();
+          if (sub === 'tr-prog' || sub === 'train-prog') renderProgression();
           if (sub === 'diet-goals') renderAdherence();
           if (sub === 'info-stock') renderInventory();
           if (sub === 'info-goal') renderGoalSection();
@@ -1696,8 +1696,14 @@
       sel.innerHTML = state.workouts.map(w => `<option value="${w.id}" ${w.active ? 'selected' : ''}>${w.name}</option>`).join('');
       sel.onchange = () => { state.workouts.forEach(w => w.active = w.id === sel.value); reorderDraftDays = null; document.getElementById('reorderDaysPanel')?.classList.add('hidden'); document.getElementById('btnSaveDayOrder')?.classList.add('hidden'); saveState(); renderWorkouts(); };
 
+      if (!Array.isArray(state.workouts) || !state.workouts.length) {
+        state.workouts = structuredClone(defaultState.workouts);
+      }
       const active = state.workouts.find(w => w.active) || state.workouts[0];
-      if (!active) return;
+      active.active = true;
+      if (!Array.isArray(active.days) || !active.days.length) {
+        active.days = [{ id: 'd_1', name: 'Dia A - Superiores', exercises: [] }];
+      }
       (active.days || []).forEach(ensureConjugateLabels);
 
       const daySel = document.getElementById('exDaySelect');
@@ -1932,9 +1938,17 @@
       ex.logs.push({ date: todayISO(), weight: val, reps: ex.reps });
       saveState(); renderWorkouts(); toast('Carga registrada!');
     };
+    function getAllActiveExercises() {
+      const active = state.workouts?.find(w => w.active) || state.workouts?.[0];
+      const out = [];
+      (active?.days || []).forEach(d => {
+        (d.exercises || []).forEach(ex => out.push({ dayId: d.id, dayName: d.name, ex }));
+      });
+      return out;
+    }
     function renderProgression() {
       const all = getAllActiveExercises();
-      const sel = document.getElementById('progExSelect');
+      const sel = document.getElementById('progExSelect') || document.getElementById('progExerciseSelect'); if (!sel) return;
       sel.innerHTML = `<option value="__ALL__">Todos os exercícios (${all.length})</option>` +
         all.map(item => `<option value="${item.ex.id}">${item.dayName} — ${item.ex.name}</option>`).join('');
       const draw = () => {
@@ -2711,6 +2725,13 @@
     }
     initAll();
     initSupabase();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js?v=0.9.11').then(reg => reg.update().catch(() => {})).catch(() => {});
+      });
+    }
+
   </script>
 </body>
 </html>
