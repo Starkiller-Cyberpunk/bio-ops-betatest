@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>BIO-OPS // Beta v0.9.5</title>
+  <title>BIO-OPS // Beta v0.9.6</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
@@ -372,7 +372,7 @@
   <header>
     <div class="brand">
       <img src="icons/icon-192.png" alt="Bio-Ops" class="brand-icon" />
-      <span>BIO-OPS // BETA v0.9.5</span>
+      <span>BIO-OPS // BETA v0.9.6</span>
     </div>
     <div class="actions">
       <button id="btnOpenCloudModal" class="primary">Log-In</button>
@@ -2220,13 +2220,17 @@
       }
       ctx.fillText(unitSuffix.trim(), padL + 4, padT + 10);
     }
-    // Supabase Cloud Auth + Sync (Google OAuth)
-    const SB_CFG_KEY = 'bio_ops_supabase_cfg_v08';
+    // Supabase Cloud Auth + Sync (Google OAuth) - v0.9.6 (sem loop / sem sobrescrever edições)
+    const SB_CFG_KEY = 'bio_ops_supabase_cfg_v096';
+    const SB_META_KEY = 'bio_ops_cloud_meta_v096';
     const DEFAULT_SB_URL = 'https://hkimzaujleqbppoucapf.supabase.co';
     const DEFAULT_SB_KEY = 'sb_publishable_27YqMkZdTrinWEBP2LCZIg_Tplsa71Q';
     let sbClient = null;
     let sbUser = null;
     let cloudSyncTimer = null;
+    let isPullingCloud = false;
+    let isPushingCloud = false;
+    let lastBoundUserId = null;
 
     function loadSbConfig() {
       try {
@@ -2239,8 +2243,12 @@
         return { url: DEFAULT_SB_URL, key: DEFAULT_SB_KEY };
       }
     }
-    function saveSbConfig(cfg) {
-      localStorage.setItem(SB_CFG_KEY, JSON.stringify(cfg));
+    function loadCloudMeta() {
+      try { return JSON.parse(localStorage.getItem(SB_META_KEY) || '{}'); }
+      catch { return {}; }
+    }
+    function saveCloudMeta(meta) {
+      localStorage.setItem(SB_META_KEY, JSON.stringify({ ...loadCloudMeta(), ...meta }));
     }
     function updateAuthUI() {
       const btn = document.getElementById('btnOpenCloudModal');
@@ -2268,73 +2276,115 @@
       }
     }
 
-    async function cloudPush() {
-      if (!sbClient || !sbUser) { toast('Faça login com o Google primeiro.'); return; }
-      const { error } = await sbClient
-        .from('bio_ops_profiles')
-        .upsert({
-          user_id: sbUser.id,
-          state_json: state,
-          updated_at: new Date().toISOString()
-        }, { onConflict: 'user_id' });
-      if (error) { toast('Erro ao salvar na nuvem: ' + error.message); return; }
-      toast('Dados sincronizados na nuvem.');
+    async function cloudPush(silent = false) {
+      if (!sbClient || !sbUser || isPushingCloud) return;
+      isPushingCloud = true;
+      const nowIso = new Date().toISOString();
+      try {
+        const { error } = await sbClient
+          .from('bio_ops_profiles')
+          .upsert({
+            user_id: sbUser.id,
+            state_json: state,
+            updated_at: nowIso
+          }, { onConflict: 'user_id' });
+        if (error) {
+          if (!silent) toast('Erro ao salvar na nuvem: ' + error.message);
+          return;
+        }
+        saveCloudMeta({ lastPushAt: nowIso, lastRemoteUpdatedAt: nowIso, dirty: false });
+        if (!silent) toast('Dados salvos na nuvem.');
+      } finally {
+        isPushingCloud = false;
+      }
     }
 
-    async function cloudPull() {
-      if (!sbClient || !sbUser) { toast('Faça login com o Google primeiro.'); return; }
-      const { data, error } = await sbClient
-        .from('bio_ops_profiles')
-        .select('state_json')
-        .eq('user_id', sbUser.id)
-        .maybeSingle();
-      if (error) { toast('Erro ao baixar da nuvem: ' + error.message); return; }
-      if (data?.state_json) {
-        state = { ...structuredClone(defaultState), ...data.state_json };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        initAll();
-    initSupabase();
-        toast('Dados carregados da nuvem.');
-      } else {
-        toast('Nenhum snapshot encontrado na nuvem ainda.');
+    async function cloudPull(force = false) {
+      if (!sbClient || !sbUser || isPullingCloud) return;
+      const meta = loadCloudMeta();
+      if (!force && meta.dirty) {
+        // Há alterações locais pendentes: não sobrescreve o que você acabou de editar
+        return;
+      }
+      isPullingCloud = true;
+      try {
+        const { data, error } = await sbClient
+          .from('bio_ops_profiles')
+          .select('state_json, updated_at')
+          .eq('user_id', sbUser.id)
+          .maybeSingle();
+        if (error) {
+          if (force) toast('Erro ao baixar da nuvem: ' + error.message);
+          return;
+        }
+        if (data?.state_json) {
+          const remoteTs = Date.parse(data.updated_at || 0) || 0;
+          const localTs = Date.parse(meta.lastRemoteUpdatedAt || meta.lastLocalEditAt || 0) || 0;
+          if (!force && remoteTs <= localTs) {
+            return;
+          }
+          state = { ...structuredClone(defaultState), ...data.state_json };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          saveCloudMeta({ lastRemoteUpdatedAt: data.updated_at || new Date().toISOString(), dirty: false });
+          initAll();
+          if (force) toast('Dados carregados da nuvem.');
+        } else if (force) {
+          toast('Nenhum snapshot encontrado na nuvem ainda.');
+        }
+      } finally {
+        isPullingCloud = false;
       }
     }
 
     function scheduleCloudPush() {
-      if (!sbClient || !sbUser) return;
+      if (!sbClient || !sbUser || isPullingCloud) return;
       clearTimeout(cloudSyncTimer);
-      cloudSyncTimer = setTimeout(() => { cloudPush(); }, 1200);
+      cloudSyncTimer = setTimeout(() => { cloudPush(true); }, 2500);
     }
 
-    // Wrap saveState so every local change also schedules cloud sync when logged in
     const _baseSaveState = saveState;
     saveState = function() {
       _baseSaveState();
-      scheduleCloudPush();
+      if (!isPullingCloud) {
+        saveCloudMeta({ lastLocalEditAt: new Date().toISOString(), dirty: true });
+        scheduleCloudPush();
+      }
     };
 
     async function initSupabase() {
       const cfg = loadSbConfig();
-      // Configuração Supabase já integrada diretamente no código
       if (!cfg.url || !cfg.key || !window.supabase) { updateAuthUI(); return; }
-      sbClient = window.supabase.createClient(cfg.url, cfg.key, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-      });
+      if (!sbClient) {
+        sbClient = window.supabase.createClient(cfg.url, cfg.key, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
+      }
       const { data } = await sbClient.auth.getSession();
       sbUser = data?.session?.user || null;
       updateAuthUI();
-      if (sbUser) await cloudPull();
+      if (sbUser && lastBoundUserId !== sbUser.id) {
+        lastBoundUserId = sbUser.id;
+        await cloudPull(false);
+      }
 
-      sbClient.auth.onAuthStateChange(async (_event, session) => {
-        sbUser = session?.user || null;
+      sbClient.auth.onAuthStateChange(async (event, session) => {
+        const nextUser = session?.user || null;
+        const userChanged = (nextUser?.id || null) !== (sbUser?.id || null);
+        sbUser = nextUser;
         updateAuthUI();
-        if (sbUser) await cloudPull();
+        if (event === 'SIGNED_IN' && sbUser && userChanged) {
+          lastBoundUserId = sbUser.id;
+          await cloudPull(false);
+        }
+        if (event === 'SIGNED_OUT') {
+          lastBoundUserId = null;
+          clearTimeout(cloudSyncTimer);
+        }
       });
     }
 
     document.getElementById('btnOpenCloudModal').onclick = () => document.getElementById('cloudModal').classList.remove('hidden');
     document.getElementById('btnCloseCloudModal').onclick = () => document.getElementById('cloudModal').classList.add('hidden');
-
     document.getElementById('btnEmailSignIn').onclick = async () => {
       if (!sbClient) { toast('Configuração Supabase ausente.'); return; }
       const email = document.getElementById('authEmail').value.trim();
@@ -2342,6 +2392,7 @@
       if (!email || !password) { toast('Preencha e-mail e senha.'); return; }
       const { error } = await sbClient.auth.signInWithPassword({ email, password });
       if (error) { toast('Erro ao entrar: ' + error.message); return; }
+      document.getElementById('cloudModal').classList.add('hidden');
       toast('Login realizado!');
     };
     document.getElementById('btnEmailSignUp').onclick = async () => {
@@ -2356,11 +2407,15 @@
         options: { data: { username: username || email.split('@')[0] } }
       });
       if (error) { toast('Erro ao criar conta: ' + error.message); return; }
-      if (data?.session) toast('Conta criada e conectada!');
-      else toast('Conta criada! Verifique seu e-mail para confirmar (ou desative confirmação no Supabase).');
+      if (data?.session) {
+        document.getElementById('cloudModal').classList.add('hidden');
+        toast('Conta criada e conectada!');
+      } else {
+        toast('Conta criada! Verifique seu e-mail para confirmar.');
+      }
     };
     document.getElementById('btnGoogleLogin').onclick = async () => {
-      if (!sbClient) { toast('Salve a URL e Anon Key do Supabase primeiro.'); return; }
+      if (!sbClient) { toast('Configuração Supabase ausente.'); return; }
       const redirectTo = window.location.origin + window.location.pathname;
       const { error } = await sbClient.auth.signInWithOAuth({
         provider: 'google',
@@ -2370,14 +2425,15 @@
     };
     document.getElementById('btnSignOut').onclick = async () => {
       if (!sbClient) return;
+      clearTimeout(cloudSyncTimer);
       await sbClient.auth.signOut();
       sbUser = null;
+      lastBoundUserId = null;
       updateAuthUI();
       toast('Sessão encerrada.');
     };
-    document.getElementById('btnCloudPush').onclick = cloudPush;
-    document.getElementById('btnCloudPull').onclick = cloudPull;
-
+    document.getElementById('btnCloudPush').onclick = () => cloudPush(false);
+    document.getElementById('btnCloudPull').onclick = () => cloudPull(true);
     function initAll() {
       applyTheme(); renderProtocols(); calcDilution(); renderWorkouts(); renderProgression(); renderDiet(); renderInventory(); renderHealth(); renderGoalSection();
     }
