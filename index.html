@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BIO-OPS // Beta v0.9.3</title>
+  <title>BIO-OPS // Beta v0.9.4</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
@@ -214,7 +214,7 @@
   <header>
     <div class="brand">
       <img src="icons/icon-192.png" alt="Bio-Ops" class="brand-icon" />
-      <span>BIO-OPS // BETA v0.9.3</span>
+      <span>BIO-OPS // BETA v0.9.4</span>
     </div>
     <div class="actions">
       <button id="btnOpenCloudModal" class="primary">Log-In</button>
@@ -780,47 +780,36 @@
   </main>
 
   <div class="modal-backdrop hidden" id="cloudModal">
-    <div class="modal-card">
+    <div class="modal-card" style="max-width:410px;">
       <div class="modal-head">
-        <h3 style="margin:0;">Conta & Sincronização Nuvem (Supabase)</h3>
+        <h3 style="margin:0;">Log-In // Bio-Ops</h3>
         <button class="sm" id="btnCloseCloudModal">✕</button>
       </div>
-      <p class="muted">Entre com o Google para sincronizar seus protocolos, treinos, dieta, estoque e metas entre PC e celular.</p>
+      <p class="muted" style="margin:0 0 12px;">Entre ou crie sua conta para sincronizar protocolos, treinos, dieta e metas entre PC e celular.</p>
 
-      <div id="authLoggedOutBox" class="subcard">
-        <h4>Acesso com E-mail e Senha</h4>
+      <div id="authLoggedOutBox" class="subcard" style="margin-top:0;">
+        <h4 style="margin-bottom:6px;">Acesso com E-mail e Senha</h4>
         <label>Nome de usuário (para criar conta)</label>
         <input id="authUsername" type="text" placeholder="Ex.: Rodrigo" />
         <label>E-mail</label>
         <input id="authEmail" type="email" placeholder="seu@email.com" />
         <label>Senha (mínimo 6 caracteres)</label>
         <input id="authPassword" type="password" placeholder="••••••••" />
-        <div class="row-actions" style="margin-top:10px;">
+        <div class="row-actions" style="margin-top:12px;">
           <button class="primary" id="btnEmailSignIn" style="flex:1;">Entrar</button>
           <button class="ok" id="btnEmailSignUp" style="flex:1;">Criar Conta</button>
         </div>
-        <div class="muted" style="text-align:center;margin:10px 0;">— ou —</div>
+        <div class="muted" style="text-align:center;margin:12px 0;">— ou —</div>
         <button style="width:100%;" id="btnGoogleLogin">Entrar com Google</button>
       </div>
 
-      <div id="authLoggedInBox" class="subcard hidden">
+      <div id="authLoggedInBox" class="subcard hidden" style="margin-top:0;">
         <div class="muted">Conectado como: <strong id="authUserEmail">—</strong></div>
-        <div class="row-actions" style="margin-top:10px;">
-          <button class="primary" id="btnCloudPush">Salvar na Nuvem Agora</button>
-          <button id="btnCloudPull">Baixar da Nuvem</button>
-          <button class="danger" id="btnSignOut">Sair</button>
+        <div class="row-actions" style="margin-top:12px;">
+          <button class="primary" id="btnCloudPush" style="flex:1;">Salvar na Nuvem</button>
+          <button id="btnCloudPull" style="flex:1;">Baixar da Nuvem</button>
         </div>
-      </div>
-
-      <div class="subcard">
-        <h4>Configuração do Projeto Supabase</h4>
-        <label>Supabase Project URL</label>
-        <input id="sbUrl" placeholder="https://xxxx.supabase.co" />
-        <label>Supabase Anon Key (Publishable)</label>
-        <input id="sbKey" placeholder="eyJ..." />
-        <div class="row-actions" style="margin-top:10px;">
-          <button class="primary" id="btnSaveSbConfig">Salvar Configuração</button>
-        </div>
+        <button class="danger" id="btnSignOut" style="width:100%;margin-top:8px;">Sair da Conta</button>
       </div>
     </div>
   </div>
@@ -2168,8 +2157,7 @@
 
     async function initSupabase() {
       const cfg = loadSbConfig();
-      document.getElementById('sbUrl').value = cfg.url || '';
-      document.getElementById('sbKey').value = cfg.key || '';
+      // Configuração Supabase já integrada diretamente no código
       if (!cfg.url || !cfg.key || !window.supabase) { updateAuthUI(); return; }
       sbClient = window.supabase.createClient(cfg.url, cfg.key, {
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
@@ -2188,13 +2176,7 @@
 
     document.getElementById('btnOpenCloudModal').onclick = () => document.getElementById('cloudModal').classList.remove('hidden');
     document.getElementById('btnCloseCloudModal').onclick = () => document.getElementById('cloudModal').classList.add('hidden');
-    document.getElementById('btnSaveSbConfig').onclick = async () => {
-      const url = document.getElementById('sbUrl').value.trim().replace(/\/rest\/v1\/?$/i, '');
-      const key = document.getElementById('sbKey').value.trim();
-      saveSbConfig({ url, key });
-      await initSupabase();
-      toast('Configuração Supabase salva.');
-    };
+
     document.getElementById('btnEmailSignIn').onclick = async () => {
       if (!sbClient) { toast('Configuração Supabase ausente.'); return; }
       const email = document.getElementById('authEmail').value.trim();
