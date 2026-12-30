@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>BIO-OPS // Beta v0.9.12</title>
+  <title>BIO-OPS // Beta v0.9.13</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png" />
@@ -380,7 +380,7 @@
   <header>
     <div class="brand">
       <img src="icons/icon-192.png" alt="Bio-Ops" class="brand-icon" />
-      <span>BIO-OPS // BETA v0.9.12</span>
+      <span>BIO-OPS // BETA v0.9.13</span>
     </div>
     <div class="actions">
       <button id="btnOpenCloudModal" class="primary">Log-In</button>
@@ -2692,7 +2692,10 @@
     document.getElementById('btnOpenCloudModal').onclick = () => document.getElementById('cloudModal').classList.remove('hidden');
     document.getElementById('btnCloseCloudModal').onclick = () => document.getElementById('cloudModal').classList.add('hidden');
     document.getElementById('btnEmailSignIn').onclick = async () => {
-      if (!sbClient) { toast('Configuração Supabase ausente.'); return; }
+      if (!sbClient) {
+        if (typeof initSupabase === 'function') await initSupabase();
+        if (!sbClient) { toast('Falha ao carregar o SDK do Supabase. Verifique a conexão.'); return; }
+      }
       const email = document.getElementById('authEmail').value.trim();
       const password = document.getElementById('authPassword').value;
       if (!email || !password) { toast('Preencha e-mail e senha.'); return; }
@@ -2702,7 +2705,10 @@
       toast('Login realizado!');
     };
     document.getElementById('btnEmailSignUp').onclick = async () => {
-      if (!sbClient) { toast('Configuração Supabase ausente.'); return; }
+      if (!sbClient) {
+        if (typeof initSupabase === 'function') await initSupabase();
+        if (!sbClient) { toast('Falha ao carregar o SDK do Supabase. Verifique a conexão.'); return; }
+      }
       const username = document.getElementById('authUsername').value.trim();
       const email = document.getElementById('authEmail').value.trim();
       const password = document.getElementById('authPassword').value;
@@ -2721,7 +2727,10 @@
       }
     };
     document.getElementById('btnGoogleLogin').onclick = async () => {
-      if (!sbClient) { toast('Configuração Supabase ausente.'); return; }
+      if (!sbClient) {
+        if (typeof initSupabase === 'function') await initSupabase();
+        if (!sbClient) { toast('Falha ao carregar o SDK do Supabase. Verifique a conexão.'); return; }
+      }
       const redirectTo = window.location.origin + window.location.pathname;
       const { error } = await sbClient.auth.signInWithOAuth({
         provider: 'google',
@@ -2744,12 +2753,32 @@
       syncAllCompoundSelects();
       applyTheme(); renderProtocols(); calcDilution(); renderWorkouts(); renderProgression(); renderDiet(); renderInventory(); renderHealth(); renderGoalSection();
     }
-    initAll();
-    initSupabase();
+    // Garante abertura imediata do modal de Log-In mesmo que algum módulo posterior falhe
+    document.addEventListener('click', (e) => {
+      const openBtn = e.target.closest('#btnOpenCloudModal');
+      if (openBtn) {
+        e.preventDefault();
+        const m = document.getElementById('cloudModal');
+        if (m) m.classList.remove('hidden');
+        return;
+      }
+      const closeBtn = e.target.closest('#btnCloseCloudModal');
+      if (closeBtn) {
+        e.preventDefault();
+        const m = document.getElementById('cloudModal');
+        if (m) m.classList.add('hidden');
+        return;
+      }
+      const backdrop = e.target.id === 'cloudModal' ? e.target : null;
+      if (backdrop) backdrop.classList.add('hidden');
+    });
+
+    try { initAll(); } catch (err) { console.error('initAll error:', err); }
+    try { initSupabase(); } catch (err) { console.error('initSupabase error:', err); }
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=0.9.12').then(reg => reg.update().catch(() => {})).catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=0.9.13').then(reg => reg.update().catch(() => {})).catch(() => {});
       });
     }
 
